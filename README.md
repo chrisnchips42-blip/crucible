@@ -117,36 +117,66 @@ Results are exported to:
 
 ## Extensions (Optional)
 
-The following features are **disabled by default**:
+The following extensions are **disabled by default** and must be explicitly enabled:
 
-| Extension | Description |
-|-----------|-------------|
-| **Geopolitical** | Multi-dimensional agendas (economic, governance, foreign policy) |
-| **Market Mechanisms** | Price formation, supply/demand, 6 market structures |
-| **Innovation** | R&D, technology spillovers, AI-accelerated innovation |
-| **Strategic Learning** | Q-learning agents with short-term memory |
-| **Empirical Calibration** | Fit parameters to empirical targets |
-| **Policy Shocks** | Tax/subsidy policies, revolt mechanics, R&D subsidies |
-| **Dynamic Networks** | Endogenous network formation |
-| **Behavioral Paradigms** | 6 canonical decision models |
+| Extension | Description | File |
+|-----------|-------------|------|
+| **Geopolitical** | Multi-dimensional agendas (economic, governance, foreign policy) | `extensions/geopolitical.py` |
+| **Market Mechanisms** | 6 market structures with price formation, HHI tracking | `extensions/market_mechanisms.py` |
+| **Innovation** | R&D, technology spillovers, AI-acceleration, GPT emergence | `extensions/innovation.py` |
+| **Strategic Learning** | Q-learning agents with short-term memory | `extensions/strategic_learning.py` |
+| **Policy Shocks** | Tax/subsidy policies, revolt mechanics, R&D subsidies | `extensions/policy_shocks.py` |
+| **Dynamic Networks** | Endogenous network formation | `extensions/dynamic_network.py` |
+| **Behavioral Paradigms** | 6 canonical decision models | `extensions/behavioral_paradigms.py` |
 
-### Integrated Extension Experiments
-
-Test interactions between extensions:
+### Running Extension Experiments
 
 ```bash
-# Run integrated experiments (innovation + market + policy)
-python experiments/run_integrated_experiments.py
+# Geopolitical suite (5 scenarios × 30 trials)
+python experiments/run_geopolitical_suite.py
 
-# Quick test
-python experiments/run_integrated_experiments.py --quick
+# Integrated extension experiments (15 configurations × 30 trials)
+python experiments/run_integrated_experiments.py --full
+
+# Quick test mode
+python experiments/run_integrated_experiments.py
 ```
 
-**Key Findings:**
-- R&D subsidies (15%) increased total capital by 35%
-- Combined innovation + market achieved 100% GPT discovery rate
-- AI-accelerated regime shows concentrated technology adoption
-- Technology concentration adjusts market HHI by 30%
+### Experiment Categories
+
+**Innovation Experiments:**
+- `innov_baseline` — No innovation
+- `innov_incremental` — Incremental innovation regime
+- `innov_radical` — Radical innovation with breakthroughs
+- `innov_ai_accelerated` — AI-accelerated innovation
+
+**Market Experiments:**
+- `market_baseline` — No market mechanisms
+- `market_perfect_competition` — Perfect competition
+- `market_oligopoly_cournot` — Cournot quantity competition
+- `market_oligopoly_bertrand` — Bertrand price competition
+- `market_monopoly` — Monopoly market
+
+**Policy Experiments:**
+- `policy_rnd_subsidy_0` — No R&D subsidy
+- `policy_rnd_subsidy_10` — 10% R&D subsidy
+- `policy_rnd_subsidy_20` — 20% R&D subsidy
+
+**Combined Experiments:**
+- `combined_innov_market` — Innovation + Oligopoly
+- `combined_ai_oligopoly` — AI innovation + Oligopoly
+- `combined_full` — Full integration (innovation + market + policy)
+
+### Integration Status
+
+| Integration | Status | Notes |
+|-------------|--------|-------|
+| Innovation → Yield | 🟡 Framework ready | Requires core model modification |
+| Innovation → Market HHI | 🟡 Framework ready | `get_market_hhi_adjustment()` available |
+| Innovation → Policy | ✅ Implemented | R&D subsidies functional |
+| Market → Core | 🟡 Framework ready | Price effects need integration |
+
+See `docs/guides/EXTENSION_INTEGRATION.md` for integration instructions.
 
 ---
 
