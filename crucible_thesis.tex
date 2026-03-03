@@ -64,11 +64,12 @@ CRUCIBLE (Competitive Resource Utilization Convergence in Bounded Load Environme
 
 \begin{itemize}
     \item A predictive tool for real-world systems
-    \item An empirically validated model
-    \item A simulation with strategic, learning agents (by default)
-    \item A framework with distinct behavioral paradigms (plugins are parameter modifiers)
-    \item A general equilibrium model (no market mechanisms)
-    \item A tool for policy prescription (exploration only)
+    \item An empirically validated model (calibration extension provides optional fitting but does not guarantee causal correctness)
+    \item A simulation with strategic, learning agents by default (strategic\_learning\_v2 extension available but experimental)
+    \item A framework with distinct behavioral paradigms in core (behavioral\_paradigms extension provides 6 canonical models)
+    \item A general equilibrium model (market mechanisms extension provides 6 market structures but is optional)
+    \item A tool for policy prescription (exploration only; all policy features are experimental)
+    \item A single-dimensional agenda model by default (geopolitical extension provides 3D agenda space)
 \end{itemize}
 
 \subsection{Key Contributions}
@@ -84,10 +85,11 @@ CRUCIBLE (Competitive Resource Utilization Convergence in Bounded Load Environme
     \item \textbf{Scenario system}: YAML-based scenario configurations with preset geopolitical situations
     \item \textbf{Network analysis}: Bloc formation detection and modularity metrics
     \item \textbf{Narrative generation}: Template-based output for non-technical audiences
-    \item \textbf{Test suite}: 65 unit and integration tests
+    \item \textbf{Phase Execution Framework}: Production-ready calibration, multi-algorithm strategic learning, behavioral paradigms
+    \item \textbf{Test suite}: 141 unit and integration tests (65 core + 25 innovation + 24 market + 27 geopolitical)
 \end{itemize}
 
-\subsection{Current Project State}
+\subsection{Current Project State (2026-03-02)}
 
 The current implementation includes:
 
@@ -99,14 +101,24 @@ The current implementation includes:
     \item \textbf{Geopolitical extension}: 3D agenda space (economic, governance, foreign policy)
     \item \textbf{Scenario loader}: YAML-based scenario configurations
     \item \textbf{Faction templates}: Real-world actor archetypes (14 countries/organizations)
+    \item \textbf{Phase Execution Framework}:
+    \begin{itemize}
+        \item \code{calibration\_v2.py}: Production-ready calibration with multiple optimizers (DE, CMA-ES, Bayesian), cross-validation, bootstrap CIs
+        \item \code{strategic\_learning\_v2.py}: Multi-algorithm RL (Q-learning, SARSA, Expected SARSA, DQN, heuristic) with opponent modeling
+        \item \code{behavioral\_paradigms.py}: 6 canonical decision models (rational choice, prospect theory, imitative, heuristic, institutional, bounded rational)
+        \item \code{data\_ingestion.py}: Empirical data pipeline (CSV, Excel, SQL, FRED) with quality scoring
+    \end{itemize}
     \item \textbf{Extensions}: Q-learning agents, multi-dimensional agendas, dynamic networks, behavioral paradigms (experimental)
     \item \textbf{Policy shocks}: Tax changes, subsidies, pandemics, revolt triggers, regulatory reform (optional)
     \item \textbf{Entry/exit dynamics}: Faction turnover based on legitimacy and capital thresholds (optional)
+    \item \textbf{Innovation system}: R\&D, technology spillovers, AI-acceleration, GPT emergence (optional)
+    \item \textbf{Market mechanisms}: 6 market structures with price formation, HHI tracking, welfare analysis (optional)
     \item \textbf{CLI interface}: Run simulations, sweeps, and diagnostics from command line
     \item \textbf{Streamlit GUI}: Web-based dashboard for interactive exploration
     \item \textbf{Geopolitical app}: Scenario-based interface for non-technical users
     \item \textbf{Analysis tools}: Visualization, calibration, Bayesian statistics, narrative generation
-    \item \textbf{Test suite}: Comprehensive unit and integration tests (65 tests passing)
+    \item \textbf{Empirical datasets}: US wealth Gini (1913--2020), US income Gini (1967--2020), industry concentration, political polarization
+    \item \textbf{Test suite}: Comprehensive unit and integration tests (141 tests passing)
 \end{itemize}
 
 \newpage
@@ -1159,7 +1171,9 @@ Reviewed and verified all existing extensions are functional and opt-in:
     \item \code{policy\_shocks.py} --- Policy interventions and entry/exit dynamics
     \item \code{multidimensional.py} --- Multi-dimensional agenda support
     \item \code{dynamic\_network.py} --- Endogenous network formation
-    \item Test suite: 65/65 tests passing
+    \item \code{innovation.py} --- R\&D, technology spillovers, AI acceleration
+    \item \code{market\_mechanisms.py} --- 6 market structures with price formation
+    \item Test suite: 114/114 tests passing (65 core + 25 innovation + 24 market)
     \item Performance: 2.95$\times$ parallel speedup, JIT acceleration available
 \end{itemize}
 
@@ -2245,19 +2259,21 @@ An integrated experiment suite tested the interaction between innovation, market
 
 \newpage
 
-\section{Limitations}
+\section{Limitations (Updated 2026-03-02)}
 
 \begin{itemize}
-    \item \textbf{No empirical calibration}: Parameters are not fit to real-world data
-    \item \textbf{Single-dimensional agenda (default)}: Real ideological spaces are multi-dimensional; extension available but experimental
-    \item \textbf{No strategic learning (default)}: Agents react to current state without planning; extension available but experimental
-    \item \textbf{Abstract representation}: Not tied to specific real-world institutions
-    \item \textbf{Simplified economics}: Capital is abstract; no production/consumption modeling
+    \item \textbf{Not empirically validated}: Core model is a null model; calibration\_v2 extension provides optional fitting to empirical data (US wealth Gini, industry concentration) but does not guarantee causal correctness
+    \item \textbf{Single-dimensional agenda (default)}: Real ideological spaces are multi-dimensional; geopolitical extension provides 3D agenda space (economic, governance, foreign policy)
+    \item \textbf{No strategic learning (default)}: Agents react to current state without planning; strategic\_learning\_v2 extension provides multi-algorithm RL (Q-learning, SARSA, DQN, heuristic) but increases extinction risk to 98.3\%
+    \item \textbf{Abstract representation}: Not tied to specific real-world institutions; faction templates provide approximate real-world archetypes
+    \item \textbf{Simplified economics}: Capital is abstract; innovation extension adds R\&D and productivity dynamics; market extension adds price formation and HHI tracking
     \item \textbf{Binary contests}: Only pairwise competition; no multi-party dynamics
-    \item \textbf{Fixed network (default)}: Topology does not evolve; dynamic network extension available
-    \item \textbf{Theory plugins are superficial}: Modify parameters, not fundamental behavior
+    \item \textbf{Fixed network (default)}: Topology does not evolve; dynamic\_network extension provides endogenous edge creation/deletion
+    \item \textbf{Theory plugins are superficial}: Modify parameters, not fundamental behavior; behavioral\_paradigms extension provides 6 canonical decision models with genuinely different micro-foundations
     \item \textbf{Policy shocks are exogenous}: Interventions are pre-scheduled, not endogenous responses
-    \item \textbf{Monoculture dominance}: Default parameters produce absorbing monoculture state in tested regimes
+    \item \textbf{Monoculture dominance}: Default parameters produce absorbing monoculture state in tested regimes (82\% rate across 790 runs); extensions may alter outcome distribution
+    \item \textbf{Bloc formation universal}: All geopolitical scenarios show 100\% bloc formation; parameter ranges need exploration
+    \item \textbf{Calibration limitations}: All calibration runs resulted in monoculture, suggesting default parameters are in monoculture regime regardless of calibration target
 \end{itemize}
 
 \subsection{Model Assessment}
@@ -2271,6 +2287,9 @@ CRUCIBLE is a toy model best used for:
     \item Exploring geopolitical scenarios with multi-dimensional agendas
     \item Understanding bloc formation and network dynamics
     \item Studying inequality and legitimacy effects
+    \item Simulating market structures and innovation dynamics (with extensions)
+    \item Empirical calibration experiments (with calibration\_v2)
+    \item Comparing behavioral paradigms (with behavioral\_paradigms extension)
 \end{itemize}
 
 CRUCIBLE is \textbf{not} suitable for:
@@ -2279,6 +2298,7 @@ CRUCIBLE is \textbf{not} suitable for:
     \item Justifying specific policy interventions
     \item Explaining specific historical events
     \item Strategic planning or forecasting
+    \item Policy prescription without extensive validation
 \end{itemize}
 
 \subsection{Policy Intervention Caveats}
@@ -2297,7 +2317,7 @@ Use policy interventions for \textbf{exploring dynamics}, not \textbf{predicting
 
 \newpage
 
-\section{Conclusion}
+\section{Conclusion (Updated 2026-03-02)}
 
 CRUCIBLE is a parameterized toy model of institutional competition. Its value lies in:
 \begin{itemize}
@@ -2309,20 +2329,32 @@ CRUCIBLE is a parameterized toy model of institutional competition. Its value li
     \item Studying bloc formation and network modularity
     \item Understanding inequality and legitimacy effects
     \item Scenario-based experimentation with real-world faction templates
+    \item Simulating market structures and innovation dynamics (with extensions)
+    \item Empirical calibration with uncertainty quantification (with calibration\_v2)
+    \item Comparing behavioral paradigms (with behavioral\_paradigms extension)
+    \item Multi-algorithm strategic learning experiments (with strategic\_learning\_v2)
 \end{itemize}
 
 It is not a realistic simulation of any specific real-world system. Results should be interpreted as illustrative, not predictive.
 
-\textbf{Key finding from this study}: The default parameter regime produces monoculture across most tested conditions. However, the geopolitical extension reveals strong bloc formation tendencies with high network modularity (0.63--0.73), suggesting that multi-dimensional agendas promote clustering even when monoculture dominates.
+\textbf{Key findings from this study}:
+\begin{itemize}
+    \item The default parameter regime produces monoculture across most tested conditions (82\% rate across 790 runs)
+    \item The geopolitical extension reveals strong bloc formation tendencies with high network modularity (0.63--0.73), suggesting that multi-dimensional agendas promote clustering even when monoculture dominates
+    \item Strategic learning dramatically increases extinction risk (98.3\% vs 15.0\% baseline), suggesting Q-learning agents over-compete
+    \item All calibration runs resulted in monoculture, suggesting default parameters are in monoculture regime regardless of calibration target
+    \item All five geopolitical scenarios showed 100\% bloc formation (17--20 blocs per simulation)
+\end{itemize}
 
 \textbf{Future work}:
 \begin{itemize}
     \item Systematic parameter search to identify ``healthy'' regime boundaries
-    \item Dynamic network rewiring based on faction success
-    \item Empirical calibration to historical cases
+    \item Enhanced integration of innovation and market extensions with core yield mechanics
     \item Endogenous policy change (political economy)
-    \item Enhanced behavioral paradigms with distinct decision rules
     \item Multi-level selection dynamics
+    \item Additional empirical datasets and calibration targets
+    \item Improved behavioral paradigms with empirical grounding
+    \item Enhanced DQN implementation with experience replay and target networks
 \end{itemize}
 
 \newpage

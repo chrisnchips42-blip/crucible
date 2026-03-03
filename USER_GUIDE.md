@@ -178,6 +178,184 @@ N_POSITIONS = 50  (many positions)
 
 ---
 
+## Market Lab: Simulating Market Structures
+
+**WARNING: Experimental Feature** — The market mechanisms extension adds significant complexity. Default: OFF.
+
+The Market Lab lets you explore how different market structures affect competition outcomes. Six canonical market structures are available:
+
+| Market Type | Characteristics | HHI Range | Example |
+|-------------|-----------------|-----------|---------|
+| **Perfect Competition** | Many buyers/sellers, P = MC | < 0.15 | Commodity markets |
+| **Oligopoly (Cournot)** | Few firms, quantity competition | 0.15–0.25 | Airlines, telecom |
+| **Oligopoly (Bertrand)** | Few firms, price competition | 0.15–0.25 | Retail, software |
+| **Monopoly** | Single seller | > 0.25 | Utilities, patents |
+| **Auction** | Bidding mechanisms | Varies | Ad markets, spectrum |
+| **Network** | Network externalities | Varies | Social media, platforms |
+
+### Example 1: Compare Market Structures
+
+```bash
+# Perfect competition
+python crucible_cli.py run --experiment market_perfect_competition --ticks 2000
+
+# Oligopoly (Cournot)
+python crucible_cli.py run --experiment market_oligopoly_cournot --ticks 2000
+
+# Monopoly
+python crucible_cli.py run --experiment market_monopoly --ticks 2000
+```
+
+**Question:** How does market concentration affect faction survival and inequality?
+
+### Example 2: R&D Subsidy with Market Structure
+
+```bash
+# 10% R&D subsidy + oligopoly
+python crucible_cli.py run --experiment combined_innov_market --ticks 3000
+```
+
+**Question:** Do R&D subsidies work better in competitive or concentrated markets?
+
+### Key Metrics
+
+- **HHI (Herfindahl-Hirschman Index):** Market concentration measure
+- **Welfare:** Total surplus (consumer + producer)
+- **Price Level:** Average transaction price
+- **Extinction Rate:** Faction survival under different market structures
+
+---
+
+## Innovation Lab: Simulating Technological Change
+
+**WARNING: Experimental Feature** — The innovation system adds significant complexity. Default: OFF.
+
+The Innovation Lab lets you explore how R&D investment, technology spillovers, and AI acceleration affect competition dynamics.
+
+### Innovation Regimes
+
+| Regime | Characteristics | Innovation Rate | Example |
+|--------|-----------------|-----------------|---------|
+| **Incremental** | Many small improvements | Steady, cumulative | Manufacturing |
+| **Radical** | Occasional breakthroughs | Bursty, unpredictable | Biotech |
+| **AI-Accelerated** | AI-driven rapid innovation | Exponential acceleration | Software, AI |
+
+### Example 1: Compare Innovation Regimes
+
+```bash
+# Incremental innovation
+python crucible_cli.py run --experiment innov_incremental --ticks 3000
+
+# Radical innovation
+python crucible_cli.py run --experiment innov_radical --ticks 3000
+
+# AI-accelerated innovation
+python crucible_cli.py run --experiment innov_ai_accelerated --ticks 3000
+```
+
+**Question:** How does the pace and type of innovation affect market concentration?
+
+### Example 2: GPT Emergence
+
+When technology stock exceeds 0.5, a General Purpose Technology (GPT) may emerge, triggering system-wide acceleration:
+
+```bash
+# Run with GPT emergence possible
+python crucible_cli.py run --experiment innov_radical --ticks 5000
+```
+
+**Question:** What happens when a transformative technology emerges?
+
+### Key Metrics
+
+- **Technology Stock:** Accumulated innovation level [0, 1]
+- **Productivity Multiplier:** Yield boost from adopted technologies
+- **GPT Discovered:** Whether a general purpose technology emerged
+- **Innovation Rate:** Innovations per tick
+- **Spillover Absorption:** Knowledge diffusion between factions
+
+---
+
+## Geopolitical Simulator: Real-World Scenarios
+
+**NEW (2026-03-02)** — The geopolitical extension transforms CRUCIBLE into a tool for exploring international relations scenarios.
+
+### Three-Dimensional Agenda Space
+
+Factions are positioned along three canonical dimensions:
+
+| Dimension | Range | Description |
+|-----------|-------|-------------|
+| **Economic** | 0 → 1 | Planned/closed → Market/open |
+| **Governance** | 0 → 1 | Authoritarian → Democratic |
+| **Foreign Policy** | 0 → 1 | Isolationist → Interventionist |
+
+### Faction Templates (14 Actors)
+
+Real-world actor templates with GDP-normalized capital and 3D agenda vectors:
+
+| Actor | Capital | Economic | Governance | Foreign Policy |
+|-------|---------|----------|------------|----------------|
+| United States | 85 | 0.85 | 0.85 | 0.90 |
+| China | 75 | 0.55 | 0.10 | 0.60 |
+| Russia | 35 | 0.30 | 0.10 | 0.65 |
+| European Union | 70 | 0.80 | 0.90 | 0.70 |
+| India | 45 | 0.55 | 0.60 | 0.40 |
+| Japan | 55 | 0.80 | 0.85 | 0.55 |
+
+### Preset Scenarios
+
+| Scenario | Description | Ticks | Factions |
+|----------|-------------|-------|----------|
+| **Cold War 2.0** | US-led bloc vs China-Russia axis | 5000 | 8–10 |
+| **Taiwan Strait Crisis** | Regional escalation scenario | 2000 | 6–8 |
+| **Middle East Realignment** | Post-Abraham Accords dynamics | 3000 | 8–10 |
+| **Multipolar World 2030** | No dominant superpower | 8000 | 10–12 |
+
+### Running Geopolitical Simulations
+
+**GUI Method (Recommended):**
+
+```bash
+# Launch the geopolitical interface
+streamlit run crucible_geo_app.py
+```
+
+The web interface provides:
+- Scenario selector dropdown
+- One-click RUN button
+- Journalist-ready narrative summaries
+- Timeline visualization colored by governance dimension
+
+**CLI Method:**
+
+```bash
+# Full geopolitical suite (5 scenarios × 30 trials)
+python experiments/run_geopolitical_suite.py
+
+# Quick test (5 trials, 500 ticks)
+python experiments/run_geopolitical_suite.py --quick
+
+# Run specific scenario
+python crucible_cli.py run --scenario cold_war_2 --ticks 5000
+```
+
+### Key Metrics
+
+- **Bloc Formation Rate:** Percentage of simulations forming stable blocs
+- **Network Modularity:** Community structure strength (0–1)
+- **System Legitimacy:** Institutional trust level (0–1)
+- **Bloc Count:** Number of distinct faction clusters
+
+### Experimental Results (2026-03-02)
+
+All five geopolitical scenarios showed:
+- **100% bloc formation rate** (17–20 blocs per simulation)
+- **High modularity** (0.63–0.73) indicating strong community structure
+- **Variable legitimacy** (0.64–0.97 depending on scenario)
+
+---
+
 ## Understanding the Metrics
 
 ### Mean Fit
@@ -202,18 +380,24 @@ N_POSITIONS = 50  (many positions)
 
 ---
 
-## Advanced: Strategic Learning
+## Advanced: Strategic Learning (Updated 2026-03-02)
 
 **WARNING: Experimental Feature** — This extension turns the toy model into a more complex simulator. Reproducibility and simplicity are reduced. Default: OFF.
 
 ### What It Does
 
-Strategic learning adds short-term memory and Q-learning to factions, enabling adaptive behavior:
+Strategic learning adds short-term memory and reinforcement learning to factions, enabling adaptive behavior. The updated extension (strategic_learning_v2.py) supports multiple algorithms:
 
-- **Memory**: Last 10 outcomes per position (tick, outcome, reward)
-- **Q-learning for movement**: State = (fit, capital, congestion); Actions = stay, move
-- **Q-learning for bidding**: Actions = bid_normal, bid_aggressive, bid_conservative
-- **Epsilon-greedy**: Exploration decays over time
+- **Q-Learning**: Off-policy TD learning (baseline)
+- **SARSA**: On-policy TD learning
+- **Expected SARSA**: Softmax-weighted expectation
+- **Deep Q-Network (DQN)**: Neural network approximation (requires TensorFlow)
+- **Heuristic**: Bounded rationality with satisficing
+
+**Additional Features:**
+- **Opponent Modeling**: Fictitious play, Bayesian learning of opponent types
+- **Social Learning**: Imitation of successful agents, Q-table copying
+- **Memory**: Last 10–100 outcomes per position (configurable)
 
 ### Mathematical Formulation
 
@@ -235,18 +419,28 @@ where $\alpha$ is learning rate (default: 0.1), $\gamma$ is discount factor (def
 | `EPSILON` | 0.1 | Exploration rate $\epsilon$ |
 | `EXPLORATION_DECAY` | 0.995 | Per-tick $\epsilon$ decay |
 | `MEMORY_DECAY` | 0.9 | Memory persistence $\lambda$ |
+| `ALGORITHM` | Q_LEARNING | Learning algorithm (Q_LEARNING, SARSA, EXPECTED_SARSA, DQN, HEURISTIC) |
 
 ### Usage Example (Python API)
 
 ```python
 from crucible import ImmutableConfig, Model
+from crucible.extensions.strategic_learning_v2 import LearningAlgorithm
 
+# Q-Learning agent (default)
 cfg = ImmutableConfig(
     STRATEGIC_ENABLED=True,
     LEARNING_RATE=0.1,
     DISCOUNT_FACTOR=0.95,
     EPSILON=0.1,
     N_TICKS=8000,  # Extended runtime for learning
+)
+
+# SARSA agent for comparison
+cfg_sarsa = ImmutableConfig(
+    STRATEGIC_ENABLED=True,
+    ALGORITHM=LearningAlgorithm.SARSA,
+    N_TICKS=8000,
 )
 
 model = Model(cfg, seed=42)
@@ -272,22 +466,23 @@ Full sweep results (Phase 2, 120 runs) show:
 | Learning CRUCIBLE basics | ❌ Keep default (OFF) |
 | Policy exploration | ❌ Keep default (OFF) |
 | Research on adaptive agents | ✅ Enable with caution |
+| Comparing learning algorithms | ✅ Enable (use multi-algorithm support) |
 | Reproducible baseline results | ❌ Keep default (OFF) |
 
 ---
 
-## Advanced: Empirical Calibration
+## Advanced: Empirical Calibration (Updated 2026-03-02)
 
 **WARNING: Experimental Feature** — This extension turns the toy model into a more complex simulator. Reproducibility and simplicity are reduced. Default: OFF.
 
 ### What It Does
 
-The calibration extension fits model parameters to empirical data using scipy.optimize:
+The updated calibration extension (calibration_v2.py) fits model parameters to empirical data using multiple optimization strategies:
 
-- **Optimizer**: differential_evolution (global) + Nelder-Mead (local refinement)
-- **Targets**: capital_gini, extinction_rate, agenda_std, monoculture_fraction
-- **Objective**: Minimize weighted mean squared error (MSE)
-- **Output**: Best parameters + bootstrap confidence intervals
+- **Multiple Optimizers**: Differential Evolution, CMA-ES, Bayesian Optimization, Nelder-Mead
+- **Validation Workflows**: Train/test split, K-fold cross-validation, bootstrap confidence intervals
+- **Data Ingestion Pipeline**: Load from CSV, Excel, SQL, FRED API with metadata tracking
+- **Pre-packaged Datasets**: US wealth Gini (1913–2020), US income Gini (1967–2020), industry concentration, political polarization
 
 ### Mathematical Formulation
 
@@ -301,24 +496,29 @@ $$\text{CI}_{95\%} = [\hat{\theta}_{(2.5)}, \hat{\theta}_{(97.5)}]$$
 ### Usage Example (Python API)
 
 ```python
-from crucible.extensions import calibrate_to_csv
+from crucible.extensions.calibration_v2 import (
+    CalibrationEngine, OptimizerType, quick_calibrate
+)
+from crucible.extensions.data_ingestion import load_us_wealth_inequality
 
-results = calibrate_to_csv(
-    csv_paths={
-        'capital_gini': 'data/empirical/gini.csv',
-        'extinction_rate': 'data/empirical/extinction.csv'
-    },
-    param_bounds={
-        'ALPHA': (0.1, 0.9),
-        'MU': (0.0, 1.0),
-        'NOISE': (0.0, 0.3)
-    },
-    weights={
-        'capital_gini': 1.0,
-        'extinction_rate': 2.0  # Higher weight
-    },
+# Quick calibration with CMA-ES
+results = quick_calibrate(
+    targets_dict={'capital_gini': empirical_values},
+    base_config=ImmutableConfig(N_TICKS=500),
+    optimizer=OptimizerType.CMA_ES,
+    max_iterations=50,
+)
+
+# Full calibration with validation
+dataset = load_us_wealth_inequality()
+engine = CalibrationEngine(ImmutableConfig())
+engine.add_target('capital_gini', dataset.values)
+results = engine.calibrate(
+    optimizer=OptimizerType.BAYESIAN,
     n_trials=3,
-    maxiter=100,
+    use_validation=True,
+    validation_split=0.2,
+    n_folds=5,
 )
 
 print(f"Best parameters: {results['best_params']}")
@@ -333,6 +533,16 @@ print(f"95% CI: {results['confidence_intervals']}")
 | `extinction_rate` | Fraction of extinct factions |
 | `agenda_std` | Ideological dispersion |
 | `monoculture_indicator` | Convergence measure |
+
+### Available Optimizers
+
+| Optimizer | Description | When to Use |
+|-----------|-------------|-------------|
+| `DIFFERENTIAL_EVOLUTION` | Global optimization (default) | General purpose |
+| `CMA_ES` | Covariance Matrix Adaptation | High-dimensional spaces |
+| `BAYESIAN` | Gaussian process-based | Expensive evaluations |
+| `NELDER_MEAD` | Local refinement | Fine-tuning |
+| `BASIN_HOPPING` | Global with local searches | Rugged landscapes |
 
 ### ⚠️ Warning: Empirical Results
 
@@ -354,20 +564,25 @@ Full sweep results (Phase 5, 120 runs) show:
 | Policy exploration | ❌ Keep default (OFF) |
 | Fitting to empirical data | ✅ Enable with caution |
 | Research on parameter sensitivity | ✅ Enable |
+| Cross-validation studies | ✅ Enable (use validation workflows) |
 | Reproducible baseline results | ❌ Keep default (OFF) |
 
 ---
 
-## ⚠️ Experimental Features Summary
+## ⚠️ Experimental Features Summary (2026-03-02)
 
-CRUCIBLE includes two **experimental** extensions that significantly increase model complexity:
+CRUCIBLE includes multiple **experimental** extensions that significantly increase model complexity:
 
 | Feature | Default | Effect | Warning |
 |---------|---------|--------|---------|
-| Strategic Learning | OFF | Q-learning agents | 98.3% extinction risk |
-| Empirical Calibration | OFF | Parameter fitting | May not escape monoculture regime |
+| Strategic Learning | OFF | Multi-algorithm RL agents | 98.3% extinction risk |
+| Empirical Calibration | OFF | Parameter fitting with validation | May not escape monoculture regime |
+| Market Mechanisms | OFF | 6 market structures, HHI tracking | Adds price formation complexity |
+| Innovation System | OFF | R&D, spillovers, AI acceleration, GPT emergence | Productivity dynamics alter yields |
+| Behavioral Paradigms | OFF | 6 decision models (rational, prospect theory, etc.) | Genuinely different micro-foundations |
+| Geopolitical Extension | OFF | 3D agendas, faction templates, scenarios | Real-world actor archetypes |
 
-**Default: Both features are OFF.** The core model remains a simple, reactive agent simulation.
+**Default: All features are OFF.** The core model remains a simple, reactive agent simulation.
 
 ---
 

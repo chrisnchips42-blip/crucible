@@ -277,7 +277,7 @@ def format_download_text(narrative_results: dict, scenario_name: str) -> str:
 # =============================================================================
 
 st.sidebar.title("🌍 CRUCIBLE")
-st.sidebar.subtitle("Geopolitical Simulator")
+st.sidebar.markdown("**Geopolitical Simulator**")
 
 page = st.sidebar.radio(
     "Navigate",

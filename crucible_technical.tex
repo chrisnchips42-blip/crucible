@@ -43,7 +43,7 @@
 \maketitle
 
 \begin{abstract}
-This document describes the implementation details of CRUCIBLE (Competitive Resource Utilization Convergence in Bounded Load Environments), a discrete-time agent simulation where factions compete for positions on a network. The core mechanics are: (1) weighted bidding using capital and agenda-position fit, (2) probabilistic imitation of winners by losers, and (3) random drift of position requirements. This Geopolitical Extension Edition adds: (4) multi-dimensional agenda spaces, (5) real-world faction templates, (6) scenario-based experimentation, and (7) narrative output generation. Optional features include social capital tracking, resource depletion, behavioral modifier plugins, policy shock interventions, and an event system for state change tracking. This is a technical reference for developers. All geopolitical and policy intervention features are disabled by default.
+This document describes the implementation details of CRUCIBLE (Competitive Resource Utilization Convergence in Bounded Load Environments), a discrete-time agent simulation where factions compete for positions on a network. The core mechanics are: (1) weighted bidding using capital and agenda-position fit, (2) probabilistic imitation of winners by losers, and (3) random drift of position requirements. This Geopolitical Extension Edition (2026-03-02) adds: (4) multi-dimensional agenda spaces, (5) real-world faction templates, (6) scenario-based experimentation, and (7) narrative output generation. The Phase Execution Framework further enhances the model with: (8) production-ready calibration engine (calibration\_v2) with multiple optimizers and cross-validation, (9) multi-algorithm strategic learning (strategic\_learning\_v2) supporting Q-learning, SARSA, Expected SARSA, DQN, and heuristic agents, (10) behavioral paradigms with 6 canonical decision models, and (11) data ingestion pipeline for empirical datasets. Optional features include social capital tracking, resource depletion, behavioral modifier plugins, policy shock interventions, innovation systems (R\&D, technology spillovers, AI acceleration, GPT emergence), market mechanisms (6 market structures with HHI tracking and welfare analysis), and an event system for state change tracking. This is a technical reference for developers. All geopolitical, policy intervention, and Phase Execution Framework features are disabled by default.
 \end{abstract}
 
 \tableofcontents
@@ -2081,6 +2081,13 @@ crucible/
 +-- extensions/
 |   +-- strategic_agents.py # Q-learning, adaptive, coalition
 |   +-- multidimensional.py # Vector agendas
+|   +-- geopolitical.py     # Geopolitical scenarios, factions
+|   +-- innovation.py       # R\&D, technology, AI acceleration
+|   +-- market_mechanisms.py # 6 market structures, HHI
+|   +-- policy_shocks.py    # Tax, subsidy, revolt, pandemic
+|   +-- dynamic_network.py  # Endogenous network formation
+|   +-- behavioral_paradigms.py # 6 canonical decision models
+|   +-- calibration_v2.py   # Bayesian calibration engine
 +-- experiments/
 |   +-- runner.py          # ExperimentRunner, ParameterSweep
 +-- analysis/
@@ -2089,7 +2096,10 @@ crucible/
 |   +-- calibration.py     # Parameter calibration
 |   +-- export.py          # Export managers
 +-- tests/
-    +-- test_all.py        # Test suite
+    +-- test_all.py        # Core test suite (65 tests)
+    +-- test_innovation.py # Innovation tests (25 tests)
+    +-- test_market_mechanisms.py # Market tests (24 tests)
+    +-- test_geo_features.py # Geopolitical tests (27 tests)
 \end{lstlisting}
 
 \section{Command Line Interface}
