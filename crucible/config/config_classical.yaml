@@ -1,0 +1,64 @@
+# CRUCIBLE Configuration: Classical Theory (Default)
+# Baseline institutional competition model
+
+# ========== Theory Selection ==========
+THEORY: classical
+
+# Classical theory has no additional parameters - uses standard CRUCIBLE dynamics
+
+# ========== Network Configuration ==========
+N_POSITIONS: 25
+GRAPH_TYPE: barabasi_albert
+GRAPH_M: 2
+
+# ========== Position Configuration ==========
+CAPACITY: 1.0
+RESISTANCE: 0.1
+P_MAX: 1.0
+T_RECOVERY: 10
+FAILURE_THRESHOLD: 2.0
+REQ_INITIAL_DIST: uniform
+REQ_DRIFT_VAR: 0.0
+REQ_DRIFT_MEAN_REVERSION: 0.0
+
+# ========== Movement Configuration ==========
+MOVEMENT_TYPE: random_walk
+STAY_PROB: 0.25
+
+# ========== Population & Initialization ==========
+N_FACTIONS: 60
+INIT_MODE: fair
+AGENDA_DIST_MEAN: 0.5
+AGENDA_DIST_STD: 0.2
+
+# ========== Economic Configuration ==========
+OVERHEAD: 0.008
+DRAW: 0.05
+YIELD: 0.15
+WIN_COST: 0.03
+LOSE_COST: 0.008
+
+# ========== Contest Configuration ==========
+BID_FORMULA: multiplicative
+ALPHA: 0.5
+CONTEST_SELECTION: weakest
+
+# ========== Contagion & Perception ==========
+MU: 0.0
+LAMBDA_IMITATE: 0.3
+CONTAGION_TRIGGER: loss_only
+NOISE: 0.0
+
+# ========== Simulation Controls ==========
+N_TICKS: 10000
+RECORD_INTERVAL: 10
+RANDOM_SEED: 42
+EARLY_STOP: true
+MONOCULTURE_THRESHOLD: 0.95
+
+# ========== Output Configuration ==========
+OUTPUT_DIR: data/runs
+SAVE_PARQUET: true
+SAVE_JSON_SUMMARY: true
+HASH_CHAIN_LOG: true
+VERBOSE: false

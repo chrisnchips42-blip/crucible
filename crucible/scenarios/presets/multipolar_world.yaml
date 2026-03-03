@@ -1,0 +1,94 @@
+# Multipolar World 2030 Scenario
+# ===============================
+# No dominant superpower scenario
+#
+# This scenario models a world where no single power dominates, with
+# multiple centers of power competing and cooperating. Key dynamics
+# include issue-specific alliances, economic statecraft, and
+# institutional competition.
+
+scenario:
+  name: "Multipolar World 2030"
+  description: >
+    No dominant superpower scenario. Models a world with multiple
+    centers of economic and military power, where issue-specific
+    alliances form and dissolve. Features competition across
+    economic, technological, and institutional dimensions.
+  version: "1.0"
+  
+  # Factions involved
+  factions:
+    - united_states
+    - china
+    - european_union
+    - india
+    - russia
+    - brazil
+  
+  # Simulation parameters
+  n_ticks: 8000  # Long simulation for structural trends
+  
+  # Special configuration overrides
+  special_config:
+    ALPHA: 0.7            # Higher meritocracy (competence matters)
+    MU: 0.20              # Moderate ideological spread
+    IDENTITY_STRENGTH: 0.75    # Moderate identity rigidity
+    NOISE: 0.05           # Lower uncertainty (stable system)
+    N_POSITIONS: 35       # Larger network for multipolarity
+    N_FACTIONS: 70        # More actors for complexity
+  
+  # Scheduled events (shocks)
+  shocks:
+    - type: "RESOURCE_SHOCK"
+      tick: 2000
+      description: "Global economic recession"
+      magnitude: -0.15
+      target: "all"
+    
+    - type: "LEGITIMACY_SHOCK"
+      tick: 3500
+      description: "International institution reform crisis"
+      magnitude: -0.10
+      target: "all"
+    
+    - type: "TAX_CHANGE"
+      tick: 4500
+      description: "Carbon border adjustments affect trade"
+      rate: 0.10
+      target: ["china", "russia", "india"]
+    
+    - type: "CAPITAL_TRANSFER"
+      tick: 5500
+      description: "Technology transfer agreements"
+      rate: 0.12
+      target: ["india", "brazil"]
+    
+    - type: "RESOURCE_SHOCK"
+      tick: 6500
+      description: "Energy transition accelerates"
+      magnitude: -0.20
+      target: ["russia"]
+    
+    - type: "LEGITIMACY_SHOCK"
+      tick: 7500
+      description: "New multilateral framework emerges"
+      magnitude: 0.15
+      target: "all"
+  
+  # Victory conditions
+  victory_conditions:
+    - type: "capital_dominance"
+      description: "Which power accumulates most resources?"
+    - type: "agenda_influence"
+      description: "Whose model is most emulated?"
+    - type: "survival"
+      description: "Which powers maintain position?"
+  
+  # Analysis notes
+  analysis_notes:
+    - "Long simulation captures structural trends"
+    - "No hegemon - watch for balancing dynamics"
+    - "India and Brazil as emerging powers"
+    - "EU as regulatory superpower"
+    - "China-US competition within multipolar framework"
+    - "Energy transition affects Russia significantly"

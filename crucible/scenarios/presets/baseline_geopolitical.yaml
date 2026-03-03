@@ -1,0 +1,48 @@
+# Baseline Geopolitical Scenario
+# ================================
+# Standard geopolitical simulation with balanced parameters
+# and representative faction set.
+
+scenario:
+  name: "Baseline Geopolitical"
+  description: >
+    Baseline geopolitical simulation with balanced parameters
+    and a representative set of global actors. Uses Barabási-Albert
+    network topology for scale-free connectivity.
+  version: "1.0"
+  
+  factions:
+    - united_states
+    - china
+    - russia
+    - european_union
+    - japan
+    - india
+    - brazil
+    - south_africa
+  
+  n_ticks: 2000
+  
+  special_config:
+    ALPHA: 0.5
+    MU: 0.1
+    NOISE: 0.05
+    N_FACTIONS: 40
+    GRAPH_TYPE: barabasi_albert
+    GRAPH_M: 2
+    RECORD_INTERVAL: 20
+    EARLY_STOP: true
+    MONOCULTURE_THRESHOLD: 0.95
+  
+  shocks: []
+  
+  victory_conditions:
+    - type: "monoculture"
+      threshold: 0.95
+    - type: "extinction"
+      min_factions: 1
+  
+  analysis_notes:
+    - "Expected outcome: Mixed regime with moderate clustering"
+    - "Key metric: Network modularity and bloc formation"
+    - "Baseline for comparison with other scenarios"

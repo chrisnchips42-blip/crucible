@@ -1,0 +1,73 @@
+# Low Legitimacy Fragmentation Scenario
+# ======================================
+# Simulates a low-legitimacy system with weak institutions
+# leading to fragmentation and instability.
+
+scenario:
+  name: "Low Legitimacy Fragmentation"
+  description: >
+    Low system legitimacy scenario with weak institutions,
+    low meritocracy (ALPHA=0.3), and high contagion. Tests
+    whether illegitimate systems lead to fragmentation,
+    revolt, and systemic instability.
+  version: "1.0"
+  
+  factions:
+    # Major Powers
+    - united_states
+    - china
+    - russia
+    - european_union
+    # Regional Powers
+    - india
+    - brazil
+    # Fragile/Contested States
+    - nigeria
+    - iran
+    - north_korea
+    - venezuela
+    - afghanistan
+    - yemen
+  
+  n_ticks: 2500
+  
+  special_config:
+    ALPHA: 0.3
+    MU: 0.4
+    NOISE: 0.1
+    N_FACTIONS: 60
+    GRAPH_TYPE: barabasi_albert
+    GRAPH_M: 1
+    RECORD_INTERVAL: 25
+    EARLY_STOP: true
+    MONOCULTURE_THRESHOLD: 0.95
+    SYSTEM_LEGITIMACY: 0.2
+    REVOLT_THRESHOLD: 0.3
+  
+  shocks:
+    - type: "tax_increase"
+      tick: 300
+      magnitude: 0.15
+      description: "Unpopular tax increase triggering discontent"
+    - type: "revolt"
+      tick: 800
+      threshold: 0.3
+      description: "Inequality-triggered revolt against dominant factions"
+    - type: "institutional_collapse"
+      tick: 1500
+      magnitude: 0.3
+      description: "Partial institutional collapse increasing chaos"
+  
+  victory_conditions:
+    - type: "fragmentation"
+      max_factions: 3
+    - type: "warlordism"
+      gini_threshold: 0.8
+    - type: "revolutionary_reorder"
+      new_dominant: true
+  
+  analysis_notes:
+    - "Expected outcome: High extinction rate and fragmentation"
+    - "Key metric: Faction survival rate and system legitimacy"
+    - "Watch for: Complete system collapse or revolutionary reordering"
+    - "High MU + low legitimacy promotes chaotic ideological shifts"

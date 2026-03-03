@@ -1,0 +1,65 @@
+# CRUCIBLE Example Configuration
+# Copy this file and modify parameters for your experiments.
+
+# ========== Network Configuration ==========
+N_POSITIONS: 25
+GRAPH_TYPE: barabasi_albert    # Options: barabasi_albert, watts_strogatz, erdos_renyi, custom
+GRAPH_M: 2                      # For Barabási-Albert: edges to attach
+GRAPH_K: 4                      # For Watts-Strogatz: nearest neighbors
+GRAPH_P: 0.1                    # For Watts-Strogatz: rewiring probability
+GRAPH_P_ERDOS: 0.1              # For Erdős-Rényi: edge probability
+
+# ========== Position Configuration ==========
+CAPACITY: 1.0
+RESISTANCE: 0.1
+P_MAX: 1.0
+T_RECOVERY: 10
+REQ_INITIAL_DIST: uniform       # Options: uniform, normal, beta, clustered, custom
+REQ_DRIFT_VAR: 0.0              # Per-tick variance; 0 = static
+REQ_DRIFT_MEAN_REVERSION: 0.0   # Ornstein-Uhlenbeck mean reversion rate
+
+# ========== Movement Configuration ==========
+MOVEMENT_TYPE: random_walk      # Options: random_walk, greedy_perceived, custom
+STAY_PROB: 0.25
+
+# ========== Population & Initialization ==========
+N_FACTIONS: 60
+INIT_MODE: fair                 # Options: fair, adversarial, clustered, from_file
+INCUMBENT_SHARE: 0.0            # Fraction of total capital held by incumbents
+INCUMBENT_AGENDA: 0.85          # Shared agenda value for incumbents
+INCUMBENT_SIZE: 10              # Number of incumbent factions
+AGENDA_DIST_MEAN: 0.5
+AGENDA_DIST_STD: 0.2
+
+# ========== Economic Configuration ==========
+OVERHEAD: 0.008
+DRAW: 0.05
+YIELD: 0.15
+WIN_COST: 0.03
+LOSE_COST: 0.008
+
+# ========== Contest Configuration ==========
+BID_FORMULA: multiplicative     # Options: multiplicative, additive, ratio
+ALPHA: 0.5                      # 0 = pure capital, 1 = pure fit
+CONTEST_SELECTION: weakest      # Options: weakest, random, fittest
+
+# ========== Contagion & Perception ==========
+MU: 0.0                         # Contagion probability
+LAMBDA_IMITATE: 0.3             # Imitation strength
+CONTAGION_TRIGGER: loss_only    # Options: loss_only, any_contest
+NOISE: 0.0                      # Perceptual noise (Gaussian std)
+
+# ========== Simulation Controls ==========
+N_TICKS: 10000
+RECORD_INTERVAL: 10
+N_TRIALS: 30                    # Default for sweeps
+RANDOM_SEED: 42
+EARLY_STOP: true                # Stop on monoculture/extinction
+MONOCULTURE_THRESHOLD: 0.95     # Fraction for monoculture
+
+# ========== Output Configuration ==========
+OUTPUT_DIR: data/runs
+SAVE_PARQUET: true
+SAVE_JSON_SUMMARY: true
+HASH_CHAIN_LOG: true
+VERBOSE: false

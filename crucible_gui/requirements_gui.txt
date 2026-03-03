@@ -1,0 +1,12 @@
+# CRUCIBLE GUI Dependencies
+# Additional dependencies for the Streamlit web interface
+
+# Web framework
+streamlit>=1.30.0
+
+# Interactive plotting
+plotly>=5.18.0
+
+# Note: Core CRUCIBLE dependencies are in the main requirements.txt
+# Run: pip install -r requirements.txt
+# Then: pip install -r crucible_gui/requirements_gui.txt

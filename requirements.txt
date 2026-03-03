@@ -1,0 +1,46 @@
+# CRUCIBLE Dependencies
+# Competitive Resource Utilization Convergence Simulation Framework
+
+# Core scientific computing
+numpy>=1.24.0
+scipy>=1.10.0
+pandas>=2.0.0
+
+# Network generation
+networkx>=3.0
+
+# Data serialization
+pyyaml>=6.0
+pyarrow>=10.0  # For Parquet support
+
+# GUI Dependencies (optional - for web interface)
+streamlit>=1.30.0
+plotly>=5.18.0
+
+# Performance Optimization (optional)
+numba>=0.58.0  # JIT acceleration for bid/contagion calculations (2-3× speedup)
+joblib>=1.3.0  # Parallel trial execution (3× speedup on multi-core)
+
+# Advanced Calibration (Phase 1+)
+cma>=3.2.0  # CMA-ES optimizer for high-dimensional spaces
+scikit-optimize>=0.9.0  # Bayesian optimization
+
+# Data Ingestion (Phase 1+)
+openpyxl>=3.0.0  # Excel file support
+sqlalchemy>=2.0.0  # Database connectivity (optional)
+fredapi>=0.5.0  # FRED economic data API (optional)
+
+# Deep Learning for Strategic Agents (Phase 2+)
+# tensorflow>=2.12.0  # Deep Q-Networks (optional, large install)
+
+# Visualization and Analysis (optional)
+matplotlib>=3.7.0
+seaborn>=0.12.0
+altair>=5.0.0
+
+# Testing
+pytest>=7.0.0
+coverage>=7.0.0
+
+# Documentation
+markdown>=3.4.0

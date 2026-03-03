@@ -1,0 +1,70 @@
+# Multi-Bloc Competition Scenario
+# ================================
+# Simulates a world with distinct ideological blocs competing
+# for influence. Higher contagion promotes bloc formation.
+
+scenario:
+  name: "Multi-Bloc Competition"
+  description: >
+    Multi-bloc competition scenario with distinct ideological
+    clusters. Features higher contagion rate to promote bloc
+    formation and ideological clustering. Uses Watts-Strogatz
+    network for small-world connectivity.
+  version: "1.0"
+  
+  factions:
+    # Western/Democratic Bloc
+    - united_states
+    - european_union
+    - japan
+    - australia
+    - canada
+    - south_korea
+    # Authoritarian/State Capitalist Bloc
+    - china
+    - russia
+    - iran
+    - north_korea
+    - belarus
+    # Non-Aligned/Regional Powers
+    - india
+    - brazil
+    - south_africa
+    - indonesia
+    - turkey
+  
+  n_ticks: 2500
+  
+  special_config:
+    ALPHA: 0.4
+    MU: 0.3
+    NOISE: 0.02
+    N_FACTIONS: 75
+    GRAPH_TYPE: watts_strogatz
+    GRAPH_K: 4
+    GRAPH_P: 0.1
+    RECORD_INTERVAL: 25
+    EARLY_STOP: true
+    MONOCULTURE_THRESHOLD: 0.95
+  
+  shocks:
+    - type: "geopolitical_crisis"
+      tick: 500
+      magnitude: 0.2
+      description: "Regional crisis increases bloc cohesion"
+    - type: "economic_sanctions"
+      tick: 1200
+      target_bloc: "authoritarian"
+      magnitude: 0.15
+  
+  victory_conditions:
+    - type: "bloc_dominance"
+      threshold: 0.6
+    - type: "bipolar_stalemate"
+      tolerance: 0.1
+  
+  analysis_notes:
+    - "Expected outcome: Bloc formation with 2-3 major clusters"
+    - "Key metric: Network modularity should be > 0.3"
+    - "Watch for: Bloc collapse or hegemonic takeover"
+    - "Higher MU promotes faster ideological convergence within blocs"

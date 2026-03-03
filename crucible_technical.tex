@@ -1,0 +1,1765 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{array}
+
+\lstdefinestyle{pystyle}{
+    language=Python,
+    backgroundcolor=\color{gray!5},
+    commentstyle=\color{green!60!black},
+    keywordstyle=\color{blue}\bfseries,
+    stringstyle=\color{purple},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    numbers=left,
+    numbersep=6pt,
+    showstringspaces=false,
+    frame=single
+}
+
+\lstdefinestyle{bashstyle}{
+    backgroundcolor=\color{gray!5},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    numbers=none
+}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\CRUCIBLE}{\textbf{CRUCIBLE}}
+
+\title{\CRUCIBLE\\Technical Reference\\Geopolitical Extension Edition}
+\author{Christopher Hildebrand}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This document describes the implementation details of CRUCIBLE (Competitive Resource Utilization Convergence in Bounded Load Environments), a discrete-time agent simulation where factions compete for positions on a network. The core mechanics are: (1) weighted bidding using capital and agenda-position fit, (2) probabilistic imitation of winners by losers, and (3) random drift of position requirements. This Geopolitical Extension Edition adds: (4) multi-dimensional agenda spaces, (5) real-world faction templates, (6) scenario-based experimentation, and (7) narrative output generation. Optional features include social capital tracking, resource depletion, behavioral modifier plugins, policy shock interventions, and an event system for state change tracking. This is a technical reference for developers. All geopolitical and policy intervention features are disabled by default.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Installation}
+
+\begin{lstlisting}[style=bashstyle]
+# Create virtual environment
+python3 -m venv venv
+source venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Verify installation
+python crucible/tests/test_all.py
+\end{lstlisting}
+
+Dependencies: numpy, networkx, pandas, pyyaml, matplotlib, scipy
+
+\section{Configuration}
+
+\subsection{ImmutableConfig (Preferred)}
+
+\begin{lstlisting}[style=pystyle]
+from crucible import ImmutableConfig, ConfigBuilder
+
+# Direct creation
+cfg = ImmutableConfig(
+    ALPHA=0.7,
+    MU=0.1,
+    N_TICKS=5000,
+)
+
+# Builder pattern for modifications
+cfg = ConfigBuilder()\
+    .update(ALPHA=0.7)\
+    .set('MU', 0.2)\
+    .build()
+
+# From dictionary
+cfg = ImmutableConfig.from_dict({
+    'ALPHA': 0.7,
+    'MU': 0.1,
+})
+
+# Create modified copy
+cfg2 = cfg.replace(ALPHA=0.5)
+\end{lstlisting}
+
+\textbf{Benefits:} Thread-safe, immutable, explicit state management.
+
+\subsection{Legacy Config (Deprecated)}
+
+\begin{lstlisting}[style=pystyle]
+from crucible import Config
+
+# Still available for backward compatibility
+cfg = Config(ALPHA=0.7, MU=0.1)
+\end{lstlisting}
+
+\textbf{Note:} Shows deprecation warning. Use \code{ImmutableConfig} for new code.
+
+\subsection{Core Parameters}
+
+\begin{table}[H]
+\centering
+\caption{Core Parameters}
+\begin{tabular}{@{}llcl@{}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Range} & \textbf{Description} \\
+\midrule
+\code{N\_POSITIONS} & 25 & $\geq 1$ & Number of positions \\
+\code{GRAPH\_TYPE} & barabasi\_albert & \{barabasi\_albert, watts\_strogatz, erdos\_renyi\} & Network topology \\
+\code{GRAPH\_M} & 2 & $\geq 1$ & Barabási-Albert edges \\
+\code{GRAPH\_K} & 4 & $\geq 2$ & Watts-Strogatz neighbors \\
+\code{GRAPH\_P} & 0.1 & $[0, 1]$ & Watts-Strogatz rewiring \\
+\code{N\_FACTIONS} & 60 & $\geq 1$ & Number of factions \\
+\code{INIT\_MODE} & fair & \{fair, adversarial, clustered\} & Initialization mode \\
+\code{INCUMBENT\_SHARE} & 0.0 & $[0, 1]$ & Incumbent capital fraction \\
+\code{INCUMBENT\_SIZE} & 10 & $\geq 1$ & Number of incumbents \\
+\code{ALPHA} & 0.5 & $[0, 1]$ & Merit vs. capital weighting \\
+\code{BID\_FORMULA} & multiplicative & \{multiplicative, additive, ratio\} & Bid calculation \\
+\code{MU} & 0.0 & $[0, 1]$ & Contagion probability \\
+\code{LAMBDA\_IMITATE} & 0.3 & $[0, 1]$ & Imitation strength \\
+\code{NOISE} & 0.0 & $\geq 0$ & Perceptual noise std \\
+\code{REQ\_DRIFT\_VAR} & 0.0 & $\geq 0$ & Requirement drift variance \\
+\code{REQ\_DRIFT\_MEAN\_REVERSION} & 0.0 & $[0, 1]$ & Mean-reversion strength \\
+\code{N\_TICKS} & 10000 & $\geq 1$ & Simulation duration \\
+\code{RECORD\_INTERVAL} & 10 & $\geq 1$ & Snapshot recording interval \\
+\code{OVERHEAD} & 0.008 & $[0, 1]$ & Per-tick capital cost \\
+\code{DRAW} & 0.05 & $\geq 0$ & Base resource draw \\
+\code{YIELD} & 0.15 & $[0, 1]$ & Yield coefficient \\
+\code{WIN\_COST} & 0.03 & $[0, 1]$ & Winner contest cost \\
+\code{LOSE\_COST} & 0.008 & $[0, 1]$ & Loser contest cost \\
+\code{CONTEST\_FREQUENCY} & 0.1 & $[0, 1]$ & Contest probability per tick \\
+\code{CONTEST\_SELECTION} & weakest & \{weakest, random, fittest\} & Defender selection \\
+\code{STAY\_PROB} & 0.25 & $[0, 1]$ & Movement stay probability \\
+\code{MOVEMENT\_TYPE} & random\_walk & \{random\_walk, greedy\_perceived\} & Movement strategy \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Social Mechanics Parameters}
+
+\begin{table}[H]
+\centering
+\caption{Social Mechanics Parameters}
+\begin{tabular}{@{}llcl@{}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Range} & \textbf{Effect} \\
+\midrule
+\code{IDENTITY\_STRENGTH} & 0.5 & $[0, 1]$ & Agenda change resistance \\
+\code{HOMOPHILY\_STRENGTH} & 0.3 & $[0, 1]$ & Network similarity bias \\
+\code{CAPITAL\_VISIBILITY} & 0.7 & $[0, 1]$ & Information transparency \\
+\code{ENTRY\_COST} & 0.5 & $\geq 0$ & Entry barrier \\
+\code{EXIT\_BARRIER} & 0.2 & $[0, 1]$ & Exit cost fraction \\
+\code{SOCIAL\_CAPITAL\_WEIGHT} & 0.0 & $[0, 1]$ & Reputation weight in contests \\
+\code{SOCIAL\_CAPITAL\_DECAY} & 0.98 & $[0, 1]$ & Per-tick decay \\
+\code{SOCIAL\_CAPITAL\_WIN\_BONUS} & 0.1 & $[0, 1]$ & Reputation gain from winning \\
+\code{SOCIAL\_CAPITAL\_LOSS\_PENALTY} & 0.15 & $[0, 1]$ & Reputation loss from losing \\
+\code{CONTAGION\_STATUS\_BIAS} & 0.2 & $[0, 1]$ & Status-weighted imitation \\
+\code{MEMORY\_DECAY} & 0.9 & $[0, 1]$ & Outcome memory persistence \\
+\code{SYSTEM\_LEGITIMACY} & 0.5 & $[0, 1]$ & Baseline institutional trust \\
+\code{LEGITIMACY\_SENSITIVITY} & 0.1 & $[0, 1]$ & Trust update rate \\
+\code{CONTAGION\_TRIGGER} & loss\_only & \{loss\_only, any\_contest\} & Contagion trigger \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Resource Model Parameters}
+
+\begin{table}[H]
+\centering
+\caption{Resource Model Parameters}
+\begin{tabular}{@{}llcl@{}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Range} & \textbf{Effect} \\
+\midrule
+\code{RESOURCE\_MODEL\_ENABLED} & true & bool & Enable resource mechanics \\
+\code{CONGESTION\_TYPE} & binary & \{binary, graded, competitive\} & Crowding model \\
+\code{CONGESTION\_SOFT\_CAPACITY} & 2.0 & $>0$ & Diminishing returns threshold \\
+\code{CONGESTION\_DIMINISHING\_RETURN} & 0.3 & $[0, 1]$ & Yield reduction per occupant \\
+\code{RESOURCE\_AVAILABILITY\_MODE} & infinite & \{infinite, finite, regenerating\} & Depletion model \\
+\code{RESOURCE\_INITIAL\_STOCK} & 100.0 & $>0$ & Starting resource \\
+\code{RESOURCE\_REGENERATION\_RATE} & 0.1 & $[0, 1]$ & Recovery rate \\
+\code{RESOURCE\_DEPLETION\_THRESHOLD} & 0.1 & $(0, 1)$ & Depletion difficulty threshold \\
+\code{RESOURCE\_SPECIALIZATION\_STRENGTH} & 0.5 & $[0, 1]$ & Agenda-resource match importance \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Core Classes}
+
+\subsection{Model}
+
+\begin{lstlisting}[style=pystyle]
+from crucible import ImmutableConfig, Model
+
+cfg = ImmutableConfig(
+    N_POSITIONS=25,
+    N_FACTIONS=60,
+    ALPHA=0.7,
+    MU=0.1,
+)
+
+model = Model(cfg, seed=42)
+
+# Run simulation
+results = model.run()
+
+# Or step manually
+model.is_running = True
+for _ in range(100):
+    model.step()
+\end{lstlisting}
+
+\textbf{Attributes:}
+\begin{itemize}
+    \item \code{tick}: Current simulation tick
+    \item \code{positions}: Dict[int, Position]
+    \item \code{factions}: Dict[int, Faction]
+    \item \code{graph}: networkx Graph
+    \item \code{system\_legitimacy}: float in $[0, 1]$
+    \item \code{metrics}: Dict[str, List[float]]
+    \item \code{event\_bus}: EventBus instance
+    \item \code{contest}: Contest instance
+    \item \code{contagion}: Contagion instance
+    \item \code{theory}: Active TheoryPlugin
+\end{itemize}
+
+\textbf{Methods:}
+\begin{itemize}
+    \item \code{step() -> dict}: Execute one tick
+    \item \code{run(n\_ticks=None) -> dict}: Run to completion
+    \item \code{get\_summary() -> dict}: Get final state summary with outcome classification
+    \item \code{get\_faction\_data() -> list}: Get faction data as list of dicts
+    \item \code{get\_position\_data() -> list}: Get position data as list of dicts
+\end{itemize}
+
+\subsection{Position}
+
+\begin{lstlisting}[style=pystyle]
+from crucible import Position
+
+position = Position(
+    id=0,
+    requirement=0.5,
+    requirement_target=0.5,
+    capacity=1.0,
+    failure_threshold=2.0,
+    resource_type=0.5,
+    sector="finance",
+)
+
+# Thread-safe methods
+position.add_occupant(faction_id, tick)
+position.remove_occupant(faction_id, tick)
+position.step(cfg, rng, tick)
+
+# Read-only access
+occupants = position.occupants  # Returns copy
+count = position.occupant_count
+\end{lstlisting}
+
+\textbf{Attributes:}
+\begin{itemize}
+    \item \code{id}: int
+    \item \code{requirement}: float (drifts over time)
+    \item \code{requirement\_target}: float
+    \item \code{capacity}: float
+    \item \code{failure\_threshold}: float
+    \item \code{is\_failed}: bool
+    \item \code{current\_congestion}: float
+    \item \code{resource\_stock}: float
+    \item \code{resource\_type}: float
+    \item \code{sector}: str
+    \item \code{influence\_weight}: float
+\end{itemize}
+
+\textbf{Methods:}
+\begin{itemize}
+    \item \code{step(cfg, rng, tick)}: Update position state
+    \item \code{add\_occupant(faction\_id, tick)}: Add faction
+    \item \code{remove\_occupant(faction\_id, tick)}: Remove faction
+    \item \code{get\_congestion\_multiplier(cfg) -> float}: Yield multiplier
+    \item \code{get\_resource\_availability\_factor(cfg) -> float}: Stock factor
+    \item \code{get\_specialization\_match(agenda) -> float}: Match score
+    \item \code{extract\_resource(amount, cfg, tick) -> float}: Extract amount
+    \item \code{get\_perceived\_requirement(cfg, rng) -> float}: Noisy requirement
+\end{itemize}
+
+\subsection{Faction}
+
+\begin{lstlisting}[style=pystyle]
+from crucible import Faction
+
+faction = Faction(
+    id=0,
+    agenda=0.5,
+    capital=1.0,
+    theory="classical",
+)
+
+# Thread-safe capital modification with event emission
+faction.modify_capital(delta, change_type="yield", tick=0)
+
+# Agenda property emits events on change
+faction.agenda = 0.6
+
+# Step through one tick
+faction.step(cfg, model, rng, tick)
+\end{lstlisting}
+
+\textbf{Attributes:}
+\begin{itemize}
+    \item \code{id}: int
+    \item \code{agenda}: float in $[0, 1]$ (property with event emission)
+    \item \code{capital}: float (property with event emission)
+    \item \code{position\_id}: Optional[int]
+    \item \code{is\_extinct}: bool
+    \item \code{is\_exited}: bool
+    \item \code{total\_wins}: int
+    \item \code{total\_losses}: int
+    \item \code{social\_capital}: float
+    \item \code{theory}: str
+    \item \code{current\_sensitivities}: dict
+    \item \code{fit\_history}: list
+    \item \code{outcome\_memory}: list
+\end{itemize}
+
+\textbf{Methods:}
+\begin{itemize}
+    \item \code{step(cfg, model, rng, tick)}: Execute one tick
+    \item \code{modify\_capital(delta, change\_type, tick) -> float}: Modify with event
+    \item \code{record\_outcome(outcome, tick)}: Record contest outcome
+    \item \code{get\_weighted\_outcome\_average() -> float}: Memory-weighted average
+    \item \code{resist\_agenda\_change(proposed, cfg) -> float}: Apply resistance
+    \item \code{apply\_cultural\_currents(cfg, rng, tick)}: Apply currents
+    \item \code{get\_theory\_bonus(position, cfg) -> float}: Sector bonus
+    \item \code{choose\_target(cfg, model, rng) -> Optional[int]}: Choose movement
+    \item \code{bid\_score(cfg, fit) -> float}: Calculate bid
+\end{itemize}
+
+\section{Event System}
+
+\subsection{EventBus}
+
+\begin{lstlisting}[style=pystyle]
+from crucible.core.events import get_event_bus, EventType
+
+bus = get_event_bus()
+
+# Subscribe to events
+@bus.subscribe(EventType.CAPITAL_CHANGED)
+def log_change(event):
+    print(f"Faction {event.faction_id}: "
+          f"{event.old_value} -> {event.new_value}")
+
+# Get event history
+history = bus.get_history(EventType.CAPITAL_CHANGED)
+
+# Pause/resume publishing
+bus.pause()
+bus.resume()
+\end{lstlisting}
+
+\textbf{EventBus Methods:}
+\begin{itemize}
+    \item \code{subscribe(event\_type, handler)}: Subscribe to event type
+    \item \code{unsubscribe(event\_type, handler)}: Unsubscribe
+    \item \code{publish(event)}: Publish event to subscribers
+    \item \code{pause()}: Pause publishing
+    \item \code{resume()}: Resume publishing
+    \item \code{get\_history(event\_type=None, from\_tick=0) -> list}: Get history
+    \item \code{clear\_history()}: Clear history
+    \item \code{get\_statistics() -> dict}: Get event statistics
+\end{itemize}
+
+\subsection{Event Types}
+
+\begin{table}[H]
+\centering
+\caption{Event Types}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Event} & \textbf{Description} \\
+\midrule
+\code{CAPITAL\_CHANGED} & Faction capital modification \\
+\code{AGENDA\_CHANGED} & Faction agenda modification \\
+\code{FACTION\_MOVED} & Faction changed position \\
+\code{FACTION\_EXTINCT} & Faction went extinct \\
+\code{FACTION\_EXITED} & Faction exited system \\
+\code{SOCIAL\_CAPITAL\_CHANGED} & Social capital modification \\
+\code{POSITION\_OCCUPIED} & Faction occupied position \\
+\code{POSITION\_VACATED} & Faction vacated position \\
+\code{POSITION\_FAILED} & Position failed \\
+\code{POSITION\_RECOVERED} & Position recovered \\
+\code{RESOURCE\_EXTRACTED} & Resource extraction \\
+\code{CONTEST\_RESULT} & Contest resolved \\
+\code{LEGITIMACY\_CHANGED} & System legitimacy changed \\
+\code{SIMULATION\_STARTED} & Simulation began \\
+\code{SIMULATION\_ENDED} & Simulation completed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Event Classes}
+
+\begin{lstlisting}[style=pystyle]
+@dataclass(frozen=True)
+class CapitalChangedEvent(Event):
+    faction_id: int
+    old_value: float
+    new_value: float
+    change_type: str  # overhead, draw, yield, contest_win, contest_loss
+
+@dataclass(frozen=True)
+class AgendaChangedEvent(Event):
+    faction_id: int
+    old_value: float
+    new_value: float
+    change_type: str  # contagion, cultural_current, adaptation
+
+@dataclass(frozen=True)
+class ContestResultEvent(Event):
+    winner_id: int
+    loser_id: int
+    position_id: int
+    winner_bid: float
+    loser_bid: float
+    was_challenger: bool
+\end{lstlisting}
+
+\section{Behavioral Modifier Plugins}
+
+CRUCIBLE includes a plugin architecture for behavioral modifications. \textbf{Important:} These plugins are superficial---they adjust parameters and add simple modifiers, but do not implement fundamentally different behavioral paradigms. Think of them as preset configurations rather than distinct theories.
+
+\subsection{Creating Theory Manager}
+
+\begin{lstlisting}[style=pystyle]
+from crucible.theories import create_theory_manager, get_theory
+
+# Create theory manager
+theory_manager = create_theory_manager()
+model = Model(cfg, theory_manager=theory_manager)
+
+# Get specific theory plugin
+theory = get_theory("marxist")
+\end{lstlisting}
+
+\subsection{TheoryPlugin Base Class}
+
+\begin{lstlisting}[style=pystyle]
+from crucible.theories import TheoryPlugin
+
+class MyTheory(TheoryPlugin):
+    @property
+    def name(self):
+        return "my_theory"
+
+    def initialize_faction(self, faction, model, rng):
+        # Initialize faction for this theory
+        pass
+
+    def on_faction_step(self, faction, model, rng):
+        # Called each tick before faction step
+        pass
+
+    def on_movement(self, faction, model, rng) -> Optional[int]:
+        # Return position ID to override movement
+        return None
+
+    def on_bid_calculation(self, faction, fit, base_bid, model, rng) -> float:
+        # Return modified bid
+        return base_bid
+
+    def on_contest_result(self, winner, loser, position, result, model, rng):
+        # Called after contest resolution
+        pass
+
+    def on_contagion(self, influencer, target, model, rng) -> Optional[bool]:
+        # Return True/False to override, None for standard
+        return None
+
+    def on_economic_update(self, faction, model, rng) -> Optional[bool]:
+        # Return True to skip standard economic update
+        return None
+
+    def get_metrics(self, model) -> Dict[str, float]:
+        # Return theory-specific metrics
+        return {}
+\end{lstlisting}
+
+\subsection{Available Plugins}
+
+\begin{table}[H]
+\centering
+\caption{Available Theory Plugins}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Plugin} & \textbf{Description} \\
+\midrule
+\code{classical} & Default baseline; no modifications \\
+\code{marxist} & Adds class-based modifiers (exploitation, solidarity) \\
+\code{behavioral} & Adds cognitive bias modifiers (loss aversion, anchoring) \\
+\code{institutionalist} & Adds rule-following modifiers \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Implementation note:} These are multiplicative parameter modifiers applied to existing mechanics. They do not replace or fundamentally alter the core simulation logic.
+
+\section{Policy Intervention Framework}
+
+The policy intervention framework extends CRUCIBLE with mechanisms for simulating policy changes and population dynamics. \textbf{All features are disabled by default.}
+
+\subsection{PolicyShockSystem}
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions import (
+    PolicyShockSystem, 
+    PolicyShock, 
+    ShockType,
+    create_tax_increase_shock,
+    create_revolt_shock,
+)
+
+# Create shock system
+shock_system = PolicyShockSystem()
+
+# Schedule shocks
+shock_system.schedule_shock(
+    create_tax_increase_shock(
+        tick=500,
+        rate=0.2,
+        target='high_capital'
+    )
+)
+
+shock_system.schedule_shock(
+    create_revolt_shock(tick=1000)
+)
+
+# In simulation loop
+applied = shock_system.step(tick, factions, model)
+tax_rate = shock_system.get_tax_rate()
+subsidy_rate = shock_system.get_subsidy_rate()
+is_revolt = shock_system.is_revolt_active()
+revolt_bonus = shock_system.get_revolt_bonus()
+\end{lstlisting}
+
+\textbf{ShockType enum:}
+\begin{itemize}
+    \item \code{TAX\_CHANGE} -- Modify effective tax rate
+    \item \code{SUBSIDY} -- Capital transfers
+    \item \code{RESOURCE\_SHOCK} -- Multiply resource stocks
+    \item \code{REGULATORY\_CHANGE} -- Change ALPHA, etc.
+    \item \code{REVOLT\_TRIGGER} -- Activate solidarity
+    \item \code{PANDEMIC} -- Increase overhead
+    \item \code{ENTRY\_BARRIER} -- Modify entry difficulty
+    \item \code{EXIT\_SUBSIDY} -- Exit compensation
+\end{itemize}
+
+\textbf{PolicyShock attributes:}
+\begin{itemize}
+    \item \code{shock\_type}: ShockType enum
+    \item \code{tick}: When to apply (None = immediate)
+    \item \code{duration}: How long effects last (None = permanent)
+    \item \code{magnitude}: Strength of effect
+    \item \code{target}: Which factions affected (None = all)
+    \item \code{description}: Human-readable description
+\end{itemize}
+
+\subsection{EntryExitManager}
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions import (
+    EntryExitConfig,
+    EntryExitManager,
+)
+
+config = EntryExitConfig(
+    ENTRY_ENABLED=True,
+    ENTRY_RATE_BASE=0.01,
+    ENTRY_LEGITIMACY_THRESHOLD=0.5,
+    ENTRY_MIN_CAPITAL=0.5,
+    EXIT_ENABLED=True,
+    EXIT_PEACEFUL_THRESHOLD=0.3,
+    EXIT_EXTINCTION_THRESHOLD=0.0,
+    EXIT_COOLDOWN=50,
+    REVOLT_ENABLED=True,
+    REVOLT_GINI_THRESHOLD=0.6,
+    REVOLT_LEGITIMACY_THRESHOLD=0.4,
+    REVOLT_SOLIDARITY_BONUS=0.5,
+    REVOLT_DURATION=100,
+)
+
+manager = EntryExitManager(config, model)
+
+# In simulation loop
+changes = manager.step(tick, factions, rng, shock_system)
+# changes = {'entered': 0, 'exited_peaceful': 1, 'exited_extinct': 0}
+\end{lstlisting}
+
+\textbf{EntryExitConfig parameters:}
+\begin{itemize}
+    \item \code{ENTRY\_ENABLED}: Enable entry dynamics (default: False)
+    \item \code{ENTRY\_RATE\_BASE}: Probability per tick (default: 0.01)
+    \item \code{ENTRY\_LEGITIMACY\_THRESHOLD}: Required legitimacy (default: 0.5)
+    \item \code{ENTRY\_MIN\_CAPITAL}: Starting capital (default: 0.5)
+    \item \code{EXIT\_ENABLED}: Enable exit dynamics (default: False)
+    \item \code{EXIT\_PEACEFUL\_THRESHOLD}: Peaceful exit threshold (default: 0.3)
+    \item \code{EXIT\_EXTINCTION\_THRESHOLD}: Forced exit threshold (default: 0.0)
+    \item \code{EXIT\_COOLDOWN}: Ticks between exits (default: 50)
+    \item \code{REVOLT\_ENABLED}: Enable revolt mechanics (default: False)
+    \item \code{REVOLT\_GINI\_THRESHOLD}: Inequality trigger (default: 0.6)
+    \item \code{REVOLT\_LEGITIMACY\_THRESHOLD}: Legitimacy trigger (default: 0.4)
+    \item \code{REVOLT\_SOLIDARITY\_BONUS}: Bonus for poor factions (default: 0.5)
+    \item \code{REVOLT\_DURATION}: Revolt duration in ticks (default: 100)
+\end{itemize}
+
+\subsection{RevoltMechanic}
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions import RevoltMechanic, EntryExitConfig
+
+config = EntryExitConfig(
+    REVOLT_ENABLED=True,
+    REVOLT_GINI_THRESHOLD=0.6,
+    REVOLT_LEGITIMACY_THRESHOLD=0.4,
+)
+
+revolt = RevoltMechanic(config)
+
+# Check conditions
+if revolt.check_revolt_conditions(tick, gini, legitimacy, factions):
+    print("Revolt triggered!")
+
+# Get bonus for faction
+bonus = revolt.get_solidarity_bonus(faction_id)
+# Returns 1.5 during revolt for low-capital factions, 1.0 otherwise
+
+# Step to check end
+revolt.step(tick)
+\end{lstlisting}
+
+\textbf{Revolt trigger conditions:}
+\begin{equation}
+\text{revolt} = (\text{Gini} \geq 0.6) \land (\text{legitimacy} \leq 0.4)
+\end{equation}
+
+\textbf{During revolt:}
+\begin{itemize}
+    \item Low-capital factions receive +50\% bonus
+    \item New entrants receive bonus capital
+    \item Lasts 100 ticks (configurable)
+\end{itemize}
+
+\subsection{Preset Shock Functions}
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions import (
+    create_tax_increase_shock,
+    create_subsidy_shock,
+    create_revolt_shock,
+    create_pandemic_shock,
+    create_resource_boom_shock,
+    create_regulatory_reform_shock,
+)
+
+# Tax the wealthy
+shock = create_tax_increase_shock(
+    tick=500,
+    rate=0.2,
+    target='high_capital'
+)
+
+# Subsidize the poor
+shock = create_subsidy_shock(
+    tick=300,
+    rate=0.15,
+    target='low_capital'
+)
+
+# Trigger revolt
+shock = create_revolt_shock(tick=800)
+
+# Pandemic shock
+shock = create_pandemic_shock(
+    tick=400,
+    severity=0.25
+)
+
+# Resource boom
+shock = create_resource_boom_shock(
+    tick=600,
+    magnitude=0.5
+)
+
+# Regulatory reform (change ALPHA)
+shock = create_regulatory_reform_shock(
+    tick=700,
+    alpha_change=0.2
+)
+\end{lstlisting}
+
+\section{Experiments}
+
+\subsection{Single Run}
+
+\begin{lstlisting}[style=pystyle]
+from crucible import ImmutableConfig, Model
+
+cfg = ImmutableConfig(N_TICKS=1000, RANDOM_SEED=42)
+model = Model(cfg)
+results = model.run()
+
+print(results)
+# {'seed': 42, 'final_tick': 1000, 'n_active': 45, ...}
+\end{lstlisting}
+
+\subsection{Multiple Trials}
+
+\begin{lstlisting}[style=pystyle]
+from crucible import ExperimentRunner, ImmutableConfig
+
+cfg = ImmutableConfig(N_TICKS=1000)
+runner = ExperimentRunner(cfg, output_dir="data/experiments")
+
+# Run multiple trials
+summaries = runner.run_multiple(n_trials=30)
+
+# Analyze outcomes
+outcomes = [s['outcome'] for s in summaries]
+print(f"Healthy: {outcomes.count('healthy')/len(outcomes):.2%}")
+\end{lstlisting}
+
+\subsection{Parameter Sweep}
+
+\begin{lstlisting}[style=bashstyle]
+# Command line
+python crucible_cli.py sweep --experiment mu_alpha_phase --trials 30
+
+# Python API
+from crucible import ParameterSweep, ImmutableConfig
+
+cfg = ImmutableConfig()
+sweep = ParameterSweep(cfg, output_dir="data/sweeps")
+
+param_grid = {
+    'ALPHA': [0.3, 0.5, 0.7],
+    'MU': [0.1, 0.3, 0.5],
+}
+results = sweep.run(param_grid, n_trials=10)
+\end{lstlisting}
+
+\section{Analysis}
+
+\subsection{Metrics}
+
+The model tracks these metrics at each record interval:
+
+\begin{itemize}
+    \item \code{mean\_fit}: Average agenda-requirement alignment
+    \item \code{mean\_capital}: Average capital
+    \item \code{n\_extinct}: Extinct faction count
+    \item \code{n\_active}: Active faction count
+    \item \code{gini}: Capital inequality (Gini coefficient)
+    \item \code{agenda\_std}: Ideological diversity
+    \item \code{monoculture\_fraction}: Largest agenda cluster fraction
+    \item \code{resource\_stock\_mean}: Average resource remaining
+    \item \code{resource\_stock\_std}: Resource stock std
+    \item \code{n\_depleted\_positions}: Depleted position count
+    \item \code{specialization\_match\_mean}: Average agenda-resource match
+\end{itemize}
+
+\subsection{Visualization}
+
+\begin{lstlisting}[style=pystyle]
+from crucible import Visualization
+
+viz = Visualization(output_dir="figures")
+
+# Plot metrics over time
+viz.plot_metrics(results, save=True)
+
+# Plot phase diagram
+viz.plot_phase_space(sweep_results, save=True)
+
+# Plot outcome distribution
+viz.plot_outcome_distribution(summaries, save=True)
+\end{lstlisting}
+
+\subsection{Export}
+
+\begin{lstlisting}[style=pystyle]
+from crucible.analysis.export import ExportManager
+
+exporter = ExportManager("data/exports")
+outputs = exporter.export_all(
+    results=results,
+    config=cfg.to_dict(),
+    snapshots=model.snapshot_log,
+    factions=model.get_faction_data(),
+)
+
+# Returns paths to:
+# - JSON (full data)
+# - CSV (tabular)
+# - Parquet (columnar)
+# - LaTeX tables
+# - HTML dashboard
+\end{lstlisting}
+
+\section{Extensions (Optional)}
+
+The following extensions are available for specialized use cases. \textbf{Note:} These are not part of the core simulation and must be explicitly enabled. They are experimental and not thoroughly validated.
+
+\subsection{Policy Shocks and Entry/Exit}
+
+\textbf{WARNING:} These features turn the toy model into a more complex simulator. Reproducibility and simplicity are reduced. Default: OFF.
+
+This extension provides mechanisms for simulating policy interventions and population dynamics.
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions import (
+    PolicyShockSystem,
+    EntryExitManager,
+    RevoltMechanic,
+    EntryExitConfig,
+    create_tax_increase_shock,
+    create_subsidy_shock,
+    create_revolt_shock,
+    create_pandemic_shock,
+)
+
+# Configure entry/exit dynamics
+config = EntryExitConfig(
+    ENTRY_ENABLED=True,
+    ENTRY_RATE_BASE=0.01,
+    ENTRY_LEGITIMACY_THRESHOLD=0.5,
+    EXIT_ENABLED=True,
+    EXIT_PEACEFUL_THRESHOLD=0.3,
+    REVOLT_ENABLED=True,
+    REVOLT_GINI_THRESHOLD=0.6,
+    REVOLT_LEGITIMACY_THRESHOLD=0.4,
+    REVOLT_SOLIDARITY_BONUS=0.5,
+)
+
+# Create managers
+shock_system = PolicyShockSystem()
+entry_exit_mgr = EntryExitManager(config, model)
+revolt_mechanic = RevoltMechanic(config)
+
+# Schedule policy shocks
+shock_system.schedule_shock(
+    create_tax_increase_shock(
+        tick=500,
+        rate=0.2,
+        target='high_capital'
+    )
+)
+shock_system.schedule_shock(
+    create_subsidy_shock(
+        tick=300,
+        rate=0.15,
+        target='low_capital'
+    )
+)
+shock_system.schedule_shock(
+    create_revolt_shock(tick=800)
+)
+
+# In simulation loop
+for tick in range(n_ticks):
+    # Apply shocks
+    shock_system.step(tick, factions, model)
+    
+    # Check revolt conditions
+    gini = compute_gini(factions)
+    legitimacy = model.system_legitimacy
+    if revolt_mechanic.check_revolt_conditions(
+        tick, gini, legitimacy, factions
+    ):
+        print(f"Revolt triggered at tick {tick}!")
+    
+    # Get solidarity bonus for faction
+    bonus = revolt_mechanic.get_solidarity_bonus(faction_id)
+    
+    # Handle entry/exit
+    changes = entry_exit_mgr.step(tick, factions, rng, shock_system)
+    # changes = {'entered': N, 'exited_peaceful': M, 'exited_extinct': K}
+\end{lstlisting}
+
+\textbf{Shock Types:}
+\begin{itemize}
+    \item \code{TAX\_CHANGE}: Modify effective tax rate for target factions
+    \item \code{SUBSIDY}: Provide capital transfers to target factions
+    \item \code{RESOURCE\_SHOCK}: Multiply position resource stocks
+    \item \code{REGULATORY\_CHANGE}: Modify ALPHA or other institutional parameters
+    \item \code{REVOLT\_TRIGGER}: Activate solidarity bonus for low-capital factions
+    \item \code{PANDEMIC}: Increase overhead costs system-wide
+    \item \code{ENTRY\_BARRIER}: Modify entry difficulty
+    \item \code{EXIT\_SUBSIDY}: Provide exit compensation
+\end{itemize}
+
+\textbf{Targeting Options:}
+\begin{itemize}
+    \item \code{None}: All factions affected
+    \item \code{low\_capital}: Factions below average capital
+    \item \code{high\_capital}: Factions above average capital
+    \item \code{specific\_id}: Single faction by ID
+\end{itemize}
+
+\textbf{Entry Conditions:}
+\begin{equation}
+P(\text{entry}) =
+\begin{cases}
+r_{\text{entry}} & \text{if legitimacy} \geq \theta_{\text{legitimacy}} \\
+0 & \text{otherwise}
+\end{cases}
+\end{equation}
+
+\textbf{Exit Conditions:}
+\begin{itemize}
+    \item \textbf{Extinction}: Capital $\leq 0$ (forced)
+    \item \textbf{Peaceful}: Capital $\leq \theta_{\text{peaceful}}$ with probability 0.1 per tick
+\end{itemize}
+
+\textbf{Revolt Trigger:}
+\begin{equation}
+\text{revolt} =
+\begin{cases}
+\text{True} & \text{if Gini} \geq 0.6 \land \text{legitimacy} \leq 0.4 \\
+\text{False} & \text{otherwise}
+\end{cases}
+\end{equation}
+
+\textbf{During Revolt:}
+\begin{itemize}
+    \item Low-capital factions receive +50\% solidarity bonus
+    \item New entrants receive bonus capital
+    \item Duration: 100 ticks (configurable)
+\end{itemize}
+
+\subsection{Strategic Agents (Experimental)}
+
+This extension adds simple learning and memory to factions. \textbf{Important:} The default CRUCIBLE model does \textbf{not} include strategic behavior---agents react to current state without planning or learning.
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions import QLearningFaction
+
+# Q-learning faction (experimental)
+qf = QLearningFaction(
+    faction_id=0,
+    agenda=0.5,
+    capital=1.0,
+    config=QLearningConfig(
+        learning_rate=0.1,
+        discount_factor=0.95,
+        exploration_rate=0.1,
+    )
+)
+\end{lstlisting}
+
+\textbf{Available Extensions:}
+\begin{itemize}
+    \item \code{StrategicFaction}: Base class with memory and opponent modeling
+    \item \code{QLearningFaction}: Q-learning for movement and contest decisions
+    \item \code{AdaptiveFaction}: Strategy weight adaptation
+    \item \code{CoalitionFaction}: Resource sharing and coordinated bidding
+\end{itemize}
+
+\textbf{Implementation note:} These extensions replace the default Faction class and are not compatible with the standard theory plugin system.
+
+\subsection{Strategic Learning (Experimental)}
+
+\textbf{WARNING:} This feature turns the toy model into a more complex simulator. Reproducibility and simplicity are reduced. Default: OFF.
+
+This extension adds short-term memory and Q-learning to factions for adaptive movement and bidding behavior.
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions import (
+    StrategicTheoryPlugin,
+    StrategicConfig,
+    create_strategic_learning_faction,
+)
+
+# Configuration (default: all disabled)
+config = ImmutableConfig(
+    STRATEGIC_ENABLED=True,      # Enable strategic learning
+    LEARNING_RATE=0.1,           # Q-learning alpha
+    DISCOUNT_FACTOR=0.95,        # Future reward discount (gamma)
+    EPSILON=0.1,                 # Exploration rate
+    EXPLORATION_DECAY=0.995,     # Per-tick exploration decay
+    STRATEGIC_MEMORY_SIZE=10,    # Outcomes remembered per position
+)
+
+# Create strategic faction
+faction = create_strategic_learning_faction(
+    id=0,
+    agenda=0.5,
+    capital=1.0,
+    learning_rate=0.1,
+    discount_factor=0.95,
+    exploration_rate=0.1,
+)
+
+# Or use theory plugin
+plugin = StrategicTheoryPlugin(StrategicConfig(
+    learning_rate=0.1,
+    discount_factor=0.95,
+    exploration_rate=0.1,
+))
+plugin.enable()
+\end{lstlisting}
+
+\textbf{Features:}
+\begin{itemize}
+    \item \textbf{Short-term memory}: Last 10 outcomes per position (tick, outcome, reward)
+    \item \textbf{Q-learning for movement}: State = (fit\_level, capital\_level, congestion\_level); Actions = stay, move
+    \item \textbf{Q-learning for bidding}: Actions = bid\_normal, bid\_aggressive, bid\_conservative
+    \item \textbf{Epsilon-greedy policy}: Exploration decays over time
+    \item \textbf{Thread-safe}: Uses existing EventBus for learning from events
+\end{itemize}
+
+\textbf{Configuration Flags:}
+\begin{itemize}
+    \item \code{STRATEGIC_ENABLED}: Master switch (default=False)
+    \item \code{LEARNING_RATE}: Q-learning rate $\alpha \in [0,1]$ (default=0.1)
+    \item \code{DISCOUNT_FACTOR}: Future reward discount $\gamma \in [0,1]$ (default=0.95)
+    \item \code{EPSILON}: Exploration probability $\epsilon \in [0,1]$ (default=0.1)
+    \item \code{EXPLORATION\_DECAY}: Per-tick $\epsilon$ decay (default=0.995)
+    \item \code{MIN\_EXPLORATION}: Minimum $\epsilon$ (default=0.01)
+    \item \code{STRATEGIC\_MEMORY\_SIZE}: Memory capacity per position (default=10)
+\end{itemize}
+
+\textbf{Implementation note:} Core factions remain reactive. StrategicFaction inherits from Faction and overrides \code{choose\_target()}, \code{record\_outcome()}, and \code{get\_bid\_adjustment()}.
+
+\subsection{Empirical Calibration (Experimental)}
+
+\textbf{WARNING:} This feature turns the toy model into a more complex simulator. Reproducibility and simplicity are reduced. Default: OFF.
+
+This extension provides parameter calibration against empirical time-series data using scipy.optimize.
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions import (
+    CalibrationEngine,
+    CalibrationTarget,
+    CalibrationConfig,
+    calibrate_to_csv,
+)
+
+# Load targets from CSV files
+results = calibrate_to_csv(
+    csv_paths={
+        'capital_gini': 'data/empirical/gini.csv',
+        'extinction_rate': 'data/empirical/extinction.csv',
+    },
+    param_bounds={
+        'ALPHA': (0.1, 0.9),
+        'MU': (0.0, 1.0),
+        'NOISE': (0.0, 0.3),
+    },
+    n_trials=3,
+    verbose=True,
+)
+
+# Access results
+best_params = results['best_params']
+confidence_intervals = results['confidence_intervals']
+convergence = results['convergence']
+
+# Or use engine directly
+engine = CalibrationEngine(base_config, CalibrationConfig(
+    max_iterations=100,
+    population_size=15,
+    targets=[
+        CalibrationTarget(
+            name='capital_gini',
+            values=np.array([0.4, 0.35, 0.32, ...]),
+        ),
+    ],
+))
+results = engine.calibrate(n_trials=1, use_nelder_mead_refinement=True)
+calibrated_config = engine.get_calibrated_config()
+\end{lstlisting}
+
+\textbf{Features:}
+\begin{itemize}
+    \item \textbf{Global optimization}: scipy.optimize.differential\_evolution
+    \item \textbf{Local refinement}: Nelder-Mead fallback for fine-tuning
+    \item \textbf{Multiple targets}: Match capital\_gini, extinction\_rate, agenda\_std, etc.
+    \item \textbf{Weighted MSE}: Minimize $\sum w_i \cdot \text{MSE}_i$
+    \item \textbf{Confidence intervals}: Bootstrap-based parameter uncertainty
+    \item \textbf{CSV integration}: Load targets from CSV files
+    \item \textbf{ExperimentRunner integration}: Run calibrated experiments
+\end{itemize}
+
+\textbf{Supported Metrics:}
+\begin{itemize}
+    \item \code{capital\_gini}: Wealth inequality (Gini coefficient)
+    \item \code{extinction\_rate}: Fraction of extinct factions
+    \item \code{agenda\_std}: Ideological dispersion
+    \item \code{monoculture\_indicator}: Convergence measure
+\end{itemize}
+
+\textbf{Implementation note:} Uses scipy.optimize.differential\_evolution for global search, with scipy.optimize.minimize (Nelder-Mead) for local refinement. Confidence intervals computed via bootstrap resampling.
+
+\subsection{Phase Execution Framework Extensions (2026-03-02)}
+
+\textbf{Status:} All phases complete. This section documents the comprehensive enhancement of CRUCIBLE with production-ready calibration, multi-algorithm strategic learning, and behavioral paradigms.
+
+\subsubsection{Enhanced Calibration Engine (calibration\_v2.py)}
+
+Production-ready calibration with multiple optimizers and validation workflows.
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions.calibration_v2 import (
+    CalibrationEngine, CalibrationConfig, CalibrationTarget,
+    OptimizerType, quick_calibrate
+)
+from crucible.extensions.data_ingestion import (
+    load_us_wealth_inequality, DataIngester
+)
+
+# Quick calibration
+results = quick_calibrate(
+    targets_dict={'capital_gini': empirical_values},
+    base_config=ImmutableConfig(N_TICKS=500),
+    optimizer=OptimizerType.CMA_ES,
+    max_iterations=50,
+)
+
+# Full calibration with validation
+dataset = load_us_wealth_inequality()
+cfg = CalibrationConfig(
+    optimizer=OptimizerType.BAYESIAN,  # or CMA_ES, DIFFERENTIAL_EVOLUTION
+    max_iterations=100,
+    validation_split=0.2,
+    n_folds=5,
+    n_bootstrap_samples=200,
+)
+engine = CalibrationEngine(ImmutableConfig(), cfg)
+engine.add_target('capital_gini', dataset.values)
+results = engine.calibrate(n_trials=3, use_validation=True)
+\end{lstlisting}
+
+\textbf{Optimizers:}
+\begin{itemize}
+    \item \code{DIFFERENTIAL\_EVOLUTION}: Global optimization (default)
+    \item \code{CMA\_ES}: Covariance Matrix Adaptation (requires \code{cma} package)
+    \item \code{BAYESIAN}: Gaussian process-based (requires \code{scikit-optimize})
+    \item \code{NELDER\_MEAD}: Local refinement
+    \item \code{BASIN\_HOPPING}: Global with local searches
+\end{itemize}
+
+\textbf{Validation Features:}
+\begin{itemize}
+    \item Train/test split (\code{validation\_split = 0.2})
+    \item K-fold cross-validation (\code{n\_folds = 5})
+    \item Bootstrap confidence intervals (\code{n\_bootstrap\_samples = 200})
+    \item Profile likelihood for identifiability analysis
+    \item Out-of-sample prediction error reporting
+\end{itemize}
+
+\subsubsection{Data Ingestion Pipeline (data\_ingestion.py)}
+
+Load empirical data from multiple sources with metadata tracking.
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions.data_ingestion import DataIngester, DataMetadata
+
+ingester = DataIngester()
+
+# Load from CSV with metadata
+dataset = ingester.load_csv(
+    'data/empirical/us_wealth_gini.csv',
+    value_column='value',
+    time_column='tick',
+)
+
+# Load from FRED (requires fredapi)
+fred_dataset = ingester.load_from_fred(
+    series_id='UNRATE',
+    api_key='YOUR_KEY',
+    start_date='2000-01-01'
+)
+
+# Create manual dataset
+manual = ingester.create_manual_dataset(
+    name='custom_target',
+    values=[0.4, 0.42, 0.38, ...],
+    metadata=DataMetadata(
+        source='Manual entry',
+        units='Gini coefficient',
+        frequency='annual'
+    )
+)
+
+# Prepare for calibration
+prepared = ingester.prepare_for_calibration(
+    dataset,
+    target_metric='capital_gini',
+    normalize=True
+)
+\end{lstlisting}
+
+\textbf{Supported Sources:}
+\begin{itemize}
+    \item CSV files with metadata columns
+    \item Excel spreadsheets
+    \item SQL databases (requires \code{sqlalchemy})
+    \item FRED API (requires \code{fredapi})
+    \item Manual data entry
+\end{itemize}
+
+\textbf{Quality Scoring:} Automatic assessment based on missing values, outliers, series length, and temporal consistency.
+
+\subsubsection{Multi-Algorithm Strategic Learning (strategic\_learning\_v2.py)}
+
+Multiple RL algorithms with opponent modelling and social learning.
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions.strategic_learning_v2 import (
+    StrategicFaction, StrategicConfig, LearningAlgorithm,
+    create_strategic_faction
+)
+
+# Q-Learning agent
+q_agent = create_strategic_faction(
+    id=0, agenda=0.5, capital=1.0,
+    algorithm=LearningAlgorithm.Q_LEARNING,
+    learning_rate=0.1, exploration_rate=0.2
+)
+
+# SARSA agent
+sarsa_agent = create_strategic_faction(
+    id=1, agenda=0.5, capital=1.0,
+    algorithm=LearningAlgorithm.SARSA
+)
+
+# Expected SARSA agent
+exp_sarsa_agent = create_strategic_faction(
+    id=2, agenda=0.5, capital=1.0,
+    algorithm=LearningAlgorithm.EXPECTED_SARSA
+)
+
+# Deep Q-Network agent (requires TensorFlow)
+dqn_agent = create_strategic_faction(
+    id=3, agenda=0.5, capital=1.0,
+    algorithm=LearningAlgorithm.DQN,
+    dqn_hidden_layers=(32, 16)
+)
+
+# Heuristic agent (bounded rationality)
+heuristic_agent = create_strategic_faction(
+    id=4, agenda=0.5, capital=1.0,
+    algorithm=LearningAlgorithm.HEURISTIC
+)
+\end{lstlisting}
+
+\textbf{Learning Algorithms:}
+\begin{itemize}
+    \item \code{Q\_LEARNING}: Off-policy TD learning
+    \item \code{SARSA}: On-policy TD learning
+    \item \code{EXPECTED\_SARSA}: Softmax-weighted expectation
+    \item \code{DQN}: Deep Q-Network (TensorFlow, optional)
+    \item \code{HEURISTIC}: Bounded rationality with satisficing
+\end{itemize}
+
+\textbf{Opponent Modelling:}
+\begin{itemize}
+    \item Fictitious play (track action frequencies)
+    \item Bayesian learning of opponent types
+    \item Recent action memory (\code{opponent\_memory\_size = 20})
+    \item Action prediction from observed patterns
+\end{itemize}
+
+\textbf{Social Learning:}
+\begin{itemize}
+    \item Imitation of successful agents (\code{imitation\_rate = 0.05})
+    \item Observation of top-N performers (\code{observe\_top\_n = 5})
+    \item Q-table copying from successful agents
+\end{itemize}
+
+\subsubsection{Behavioral Paradigms (behavioral\_paradigms.py)}
+
+Pluggable behavioral models with genuinely different micro-foundations.
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions.behavioral_paradigms import (
+    BehavioralParadigm, ParadigmRegistry, ParadigmParams,
+    create_heterogeneous_population
+)
+
+# Create single paradigm agent
+rational = ParadigmRegistry.create_agent(
+    BehavioralParadigm.RATIONAL_CHOICE,
+    id=0, agenda=0.5, capital=1.0
+)
+
+prospect = ParadigmRegistry.create_agent(
+    BehavioralParadigm.PROSPECT_THEORY,
+    id=1, agenda=0.5, capital=1.0,
+    params=ParadigmParams(loss_aversion=2.5)
+)
+
+# Create heterogeneous population
+distribution = {
+    BehavioralParadigm.RATIONAL_CHOICE: 0.3,
+    BehavioralParadigm.PROSPECT_THEORY: 0.25,
+    BehavioralParadigm.HEURISTIC: 0.25,
+    BehavioralParadigm.INSTITUTIONAL: 0.2,
+}
+population = create_heterogeneous_population(
+    distribution, n_agents=100
+)
+\end{lstlisting}
+
+\textbf{Available Paradigms:}
+\begin{enumerate}
+    \item \code{RATIONAL\_CHOICE}: Expected utility maximization (Cobb-Douglas)
+    \item \code{PROSPECT\_THEORY}: Reference-dependent, loss-averse (Kahneman-Tversky)
+    \item \code{IMITATIVE}: Social learning, copy successful neighbors
+    \item \code{HEURISTIC}: Satisficing, elimination-by-aspects
+    \item \code{INSTITUTIONAL}: Rule-following, norm compliance
+    \item \code{BOUNDED\_RATIONAL}: Cognitive constraints, limited attention
+\end{enumerate}
+
+\textbf{Interface:} Each paradigm implements \code{evaluate\_utility()}, \code{choose\_target()}, \code{compute\_bid()}, and \code{update\_beliefs()}.
+
+\subsubsection{Empirical Datasets}
+
+Pre-packaged empirical datasets in \code{data/empirical/}:
+\begin{itemize}
+    \item \code{us\_wealth\_gini.csv}: US wealth inequality 1913--2020 (Saez \& Zucman)
+    \item \code{us\_income\_gini.csv}: US income inequality 1967--2020 (Census Bureau)
+    \item \code{firm\_concentration.csv}: Industry concentration 1997--2017 (HHI)
+    \item \code{political\_polarization.csv}: DW-NOMINATE scores 1879--2020 (VoteView)
+\end{itemize}
+
+\subsection{Multi-Dimensional Agendas (Experimental)}
+
+The default model uses a single-dimensional agenda $a \in [0,1]$. This extension enables vector-valued agendas for modeling multiple ideological dimensions.
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions import MultiDimensionalConfig, MultiDimensionalModel
+
+config = MultiDimensionalConfig(
+    n_dimensions=3,
+    agenda_dim_weights=[0.5, 0.3, 0.2],
+    distance_metric='euclidean',
+)
+
+model = MultiDimensionalModel(config, seed=42)
+results = model.run()
+\end{lstlisting}
+
+\textbf{Distance Metrics:}
+\begin{itemize}
+    \item \code{euclidean}: $\sqrt{\sum (a_i - r_i)^2}$
+    \item \code{manhattan}: $\sum |a_i - r_i|$
+    \item \code{chebyshev}: $\max |a_i - r_i|$
+\end{itemize}
+
+\textbf{Implementation note:} This is a separate model class, not a drop-in replacement for the standard Model. Results are not directly comparable to single-dimensional runs.
+
+\subsection{Geopolitical Features (2026-03-02)}
+
+\textbf{Status:} Production-ready. This section documents the new geopolitical simulation features for journalists and policy makers.
+
+\subsubsection{Faction Template System (data/faction\_templates.yaml)}
+
+Real-world actor templates with 3D agenda vectors and metadata.
+
+\begin{lstlisting}[style=pystyle]
+from crucible.data.faction_loader import FactionTemplateLoader
+
+loader = FactionTemplateLoader()
+
+# List available templates
+templates = loader.list_available()
+# ['united_states', 'china', 'russia', 'european_union', ...]
+
+# Get specific template
+us = loader.get_template('united_states')
+print(us.display_name)  # "United States"
+print(us.capital)       # 85 (GDP-normalized 0-100)
+print(us.agenda)        # [0.85, 0.85, 0.90]
+
+# Get scenario factions
+factions = loader.get_scenario_factions(
+    ['united_states', 'china', 'russia']
+)
+
+# Filter by attribute
+nuclear_states = loader.filter_by_attribute(
+    'nuclear_weapons', True
+)
+\end{lstlisting}
+
+\textbf{Available Templates (14 actors):}
+\begin{itemize}
+    \item \code{united\_states}: Capital=85, Agenda=[0.85, 0.85, 0.90]
+    \item \code{china}: Capital=75, Agenda=[0.55, 0.10, 0.60]
+    \item \code{russia}: Capital=35, Agenda=[0.30, 0.10, 0.65]
+    \item \code{european\_union}: Capital=70, Agenda=[0.80, 0.90, 0.70]
+    \item \code{india}: Capital=45, Agenda=[0.55, 0.60, 0.40]
+    \item \code{brazil}: Capital=30, Agenda=[0.60, 0.65, 0.30]
+    \item \code{saudi\_arabia}: Capital=40, Agenda=[0.50, 0.15, 0.45]
+    \item \code{iran}: Capital=20, Agenda=[0.25, 0.05, 0.50]
+    \item \code{north\_korea}: Capital=5, Agenda=[0.05, 0.01, 0.20]
+    \item \code{ukraine}: Capital=15, Agenda=[0.60, 0.70, 0.50]
+    \item \code{israel}: Capital=35, Agenda=[0.75, 0.70, 0.75]
+    \item \code{nato}: Capital=90, Agenda=[0.82, 0.88, 0.85]
+    \item \code{japan}: Capital=55, Agenda=[0.80, 0.85, 0.55]
+    \item \code{taiwan}: Capital=40, Agenda=[0.80, 0.85, 0.50]
+\end{itemize}
+
+\textbf{Metadata Fields:} \code{population\_millions}, \code{nuclear\_weapons}, \code{un\_security\_council}, \code{description}
+
+\subsubsection{Scenario Loader (scenarios/scenario\_loader.py)}
+
+Preset geopolitical scenarios with scheduled events.
+
+\begin{lstlisting}[style=pystyle]
+from crucible.scenarios.scenario_loader import ScenarioLoader
+
+loader = ScenarioLoader()
+
+# List scenarios
+scenarios = loader.list_scenarios()
+# ['cold_war_2', 'taiwan_strait', 'middle_east_realignment', ...]
+
+# Load and run scenario
+model = loader.load('cold_war_2', seed=42)
+results = model.run()
+
+# Get scenario info
+info = loader.get_scenario_info('taiwan_strait')
+print(info['n_ticks'])      # 2000
+print(info['factions'])     # ['usa', 'china', 'japan', 'taiwan']
+print(info['shocks'])       # List of scheduled events
+\end{lstlisting}
+
+\textbf{Preset Scenarios:}
+\begin{enumerate}
+    \item \code{cold\_war\_2}: US-led bloc vs China-Russia axis (5000 ticks)
+    \item \code{taiwan\_strait}: Regional crisis scenario (2000 ticks)
+    \item \code{middle\_east\_realignment}: Post-Abraham Accords (3000 ticks)
+    \item \code{multipolar\_world}: No dominant superpower (8000 ticks)
+\end{enumerate}
+
+\textbf{Shock Types:} \code{TAX\_CHANGE}, \code{RESOURCE\_SHOCK}, \code{LEGITIMACY\_SHOCK}, \code{CAPITAL\_TRANSFER}
+
+\subsubsection{Geopolitical Model (extensions/geopolitical.py)}
+
+Three-dimensional agenda space with named dimensions and weighted distance.
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions.geopolitical import (
+    GeopoliticalModel, GeopoliticalConfig, GeopoliticalDimension
+)
+
+# Configuration with weighted dimensions
+config = GeopoliticalConfig(
+    economic_weight=0.3,       # 0=planned, 1=market
+    governance_weight=0.4,     # 0=authoritarian, 1=democratic
+    foreign_policy_weight=0.3, # 0=isolationist, 1=interventionist
+    seed=42
+)
+
+model = GeopoliticalModel(config)
+model.add_faction_from_template('united_states')
+model.add_faction_from_template('china')
+results = model.run(n_ticks=1000)
+
+# Access faction positions
+for fid, faction in model.factions.items():
+    print(faction.name)
+    print(f"Economic: {faction.economic_position:.2f}")
+    print(f"Governance: {faction.governance_position:.2f}")
+    print(f"Foreign Policy: {faction.foreign_policy_position:.2f}")
+\end{lstlisting}
+
+\textbf{Distance Metric:} Weighted Euclidean
+\[ d(\mathbf{a}, \mathbf{b}) = \sqrt{\sum_{i=0}^{2} w_i (a_i - b_i)^2} \]
+where $\mathbf{w} = [0.3, 0.4, 0.3]$ by default.
+
+\textbf{Methods:}
+\begin{itemize}
+    \item \code{calculate\_distance(agenda1, agenda2)}: Weighted distance
+    \item \code{calculate\_fit(faction, position)}: Fit score [0, 1]
+    \item \code{analyze\_dimension\_importance()}: Which dimensions predict success
+\end{itemize}
+
+\subsubsection{Narrative Engine (analysis/narrative.py)}
+
+Template-based narrative generation for journalists.
+
+\begin{lstlisting}[style=pystyle]
+from crucible.analysis.narrative import NarrativeEngine, SimulationResults
+
+engine = NarrativeEngine()
+
+# Generate headline
+headline = engine.generate_headline(results)
+# "Simulation suggests democratic bloc consolidates dominance..."
+
+# Generate summary (3-4 paragraphs + disclaimer)
+summary = engine.generate_summary(results)
+
+# Generate faction report
+report = engine.generate_faction_report(faction_id=0, results=results)
+
+# Generate key events list
+events = engine.generate_key_events(event_history, top_n=10)
+
+# Full report package
+full_report = engine.generate_full_report(results)
+print(full_report['headline'])
+print(full_report['summary'])
+print(full_report['faction_reports'])
+print(full_report['key_events'])
+\end{lstlisting}
+
+\textbf{Output Style:} 8th grade reading level, journalistic tone, avoids academic jargon.
+
+\textbf{Required Disclaimer:} All summaries include mandatory disclaimer about model limitations.
+
+\subsubsection{Streamlit Interface (crucible\_geo\_app.py)}
+
+Three-page interface for journalists and policy makers.
+
+\begin{lstlisting}[style=bashstyle]
+# Run the geopolitical interface
+streamlit run crucible_geo_app.py
+\end{lstlisting}
+
+\textbf{Pages:}
+\begin{enumerate}
+    \item \textbf{Scenario Selector}: Preset dropdown or custom builder, RUN button
+    \item \textbf{Results}: Headline, summary, timeline chart, key events, download
+    \item \textbf{About}: Model documentation, limitations, interpretation guide
+\end{enumerate}
+
+\textbf{Features:}
+\begin{itemize}
+    \item No Python visible, no parameter names on main screen
+    \item Advanced settings hidden behind expander
+    \item Download button exports journalist-ready .txt file
+    \item Timeline chart colored by governance dimension
+\end{itemize}
+
+\section{Geopolitical Experimental Validation}
+
+This section documents the geopolitical extension validation experiments conducted on 2026-03-02.
+
+\subsection{Overview}
+
+The geopolitical extension implements multi-dimensional agenda spaces with three canonical dimensions:
+\begin{itemize}
+    \item \textbf{Economic (0=planned/closed, 1=market/open)}
+    \item \textbf{Governance (0=authoritarian, 1=democratic)}
+    \item \textbf{Foreign Policy (0=isolationist, 1=interventionist)}
+\end{itemize}
+
+Factions are initialized from real-world actor templates, and network topology varies by scenario.
+
+\subsection{Scenario Configuration}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Scenario} & \textbf{Network} & \textbf{ALPHA} & \textbf{MU} & \textbf{Factions} & \textbf{Ticks} \\
+\midrule
+Baseline & Barabási-Albert (m=2) & 0.5 & 0.1 & 8 & 2000 \\
+Multi-Bloc & Watts-Strogatz (k=4, p=0.1) & 0.4 & 0.3 & 12 & 2500 \\
+Asymmetric & Barabási-Albert (m=3) & 0.3 & 0.05 & 10 & 2000 \\
+High Legitimacy & Watts-Strogatz (k=6, p=0.05) & 0.7 & 0.02 & 8 & 2000 \\
+Low Legitimacy & Barabási-Albert (m=1) & 0.3 & 0.4 & 12 & 2500 \\
+\bottomrule
+\end{tabular}
+\caption{Geopolitical scenario parameters}
+\end{table}
+
+\subsection{Experimental Parameters}
+
+\begin{itemize}
+    \item \textbf{Trial Count:} 30 trials per scenario (150 total)
+    \item \textbf{Random Seeds:} 42, 43, ..., 71 (fixed range for reproducibility)
+    \item \textbf{Record Interval:} 20--25 ticks (scenario-dependent)
+    \item \textbf{Early Stopping:} Enabled (monoculture threshold = 0.95)
+    \item \textbf{System Legitimacy:} Varied by scenario (0.2--0.8)
+\end{itemize}
+
+\subsection{Runtime Performance}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lr}
+\toprule
+\textbf{Metric} & \textbf{Value} \\
+\midrule
+Total trials & 150 \\
+Total elapsed time & $\sim$8 minutes \\
+Average time per trial & $\sim$3 seconds \\
+Output formats & JSON, CSV, Parquet, LaTeX \\
+Figures generated & 5 (PNG, 150 DPI) \\
+\bottomrule
+\end{tabular}
+\caption{Geopolitical suite performance}
+\end{table}
+
+\subsection{Reproducibility Instructions}
+
+To reproduce these results:
+
+\begin{lstlisting}[style=bashstyle]
+# Activate virtual environment
+source venv/bin/activate
+
+# Run geopolitical experiment suite
+python experiments/run_geopolitical_suite.py
+
+# For quick test (5 trials, 500 ticks)
+python experiments/run_geopolitical_suite.py --quick
+
+# Analyze specific scenario
+python -c "
+import pandas as pd
+df = pd.read_csv('data/geopolitical_results/baseline_geopolitical/metrics.csv')
+print(df.describe())
+"
+\end{lstlisting}
+
+\textbf{Expected Outputs:}
+\begin{itemize}
+    \item \texttt{data/geopolitical\_results/<scenario>/metrics.csv} -- Trial-level metrics
+    \item \texttt{data/geopolitical\_results/<scenario>/results.json} -- Full JSON output
+    \item \texttt{data/geopolitical\_results/<scenario>/snapshots.parquet} -- Time-series data
+    \item \texttt{data/geopolitical\_results/aggregate/all\_metrics.csv} -- Combined metrics
+    \item \texttt{data/geopolitical\_results/aggregate/results\_table.tex} -- LaTeX summary table
+    \item \texttt{figures/geopolitical/*.png} -- Visualization figures
+\end{itemize}
+
+\textbf{Data Location:} \texttt{data/geopolitical\_results/}
+
+\section{Thread Safety}
+
+All shared mutable state uses reentrant locks:
+
+\begin{itemize}
+    \item \code{Faction.\_lock}: Protects capital, agenda, memory
+    \item \code{Position.\_lock}: Protects occupants, resource stock
+    \item \code{Model.\_lock}: Protects step execution
+    \item \code{Model.\_legitimacy\_lock}: Protects system legitimacy
+\end{itemize}
+
+Capital and agenda modifications are atomic and emit events.
+
+\section{Project Structure}
+
+\begin{lstlisting}[style=bashstyle]
+crucible/
++-- config/
+|   +-- config.py          # Legacy Config (deprecated)
+|   +-- config_new.py      # ImmutableConfig, ConfigBuilder
+|   +-- presets.py         # Preset configurations
++-- core/
+|   +-- entities.py        # Position, Faction (thread-safe)
+|   +-- mechanics.py       # Contest, Contagion
+|   +-- model.py           # Model orchestrator
+|   +-- events.py          # Event system
++-- theories/
+|   +-- base.py            # TheoryPlugin, TheoryManager
+|   +-- classical.py       # Classical theory
+|   +-- marxist.py         # Marxist theory
+|   +-- behavioral.py      # Behavioral theory
++-- plugins/
+|   +-- plugin_system.py   # Plugin discovery
++-- extensions/
+|   +-- strategic_agents.py # Q-learning, adaptive, coalition
+|   +-- multidimensional.py # Vector agendas
++-- experiments/
+|   +-- runner.py          # ExperimentRunner, ParameterSweep
++-- analysis/
+|   +-- analyzer.py        # Statistical analysis
+|   +-- visualization.py   # Figures, dashboards
+|   +-- calibration.py     # Parameter calibration
+|   +-- export.py          # Export managers
++-- tests/
+    +-- test_all.py        # Test suite
+\end{lstlisting}
+
+\section{Command Line Interface}
+
+\begin{lstlisting}[style=bashstyle]
+# Run single simulation
+python crucible_cli.py run --preset singapore --ticks 5000
+
+# Parameter sweep
+python crucible_cli.py sweep --experiment mu_alpha_phase --trials 30
+
+# Diagnostic simulation
+python crucible_cli.py diagnostic --preset meritocratic_democracy
+
+# Generate phase diagram
+python crucible_cli.py phase-diagram --quick
+
+# Analyze results
+python crucible_cli.py analyze --input data/runs/experiment_001
+
+# Calibrate parameters
+python crucible_cli.py calibrate --data mydata.csv
+
+# List presets
+python crucible_cli.py presets
+\end{lstlisting}
+
+\section{Limitations}
+
+\begin{itemize}
+    \item \textbf{Not empirically validated}: Parameters are not fit to real-world data
+    \item \textbf{Single-dimensional agenda (default)}: Real ideological spaces are multi-dimensional; extension available
+    \item \textbf{No strategic learning (default)}: Agents react to current state without planning; extension available
+    \item \textbf{Abstract representation}: Not tied to specific real-world institutions
+    \item \textbf{Simplified economics}: Capital is abstract; no production/consumption modeling
+    \item \textbf{Binary contests}: Only pairwise competition; no multi-party dynamics
+    \item \textbf{Fixed network (default)}: Topology does not evolve; dynamic network extension available
+    \item \textbf{Theory plugins are behavioral modifiers}: Modify parameters, not fundamental decision rules
+    \item \textbf{Monoculture dominance}: Default parameters produce absorbing monoculture state in tested regimes
+    \item \textbf{Bloc formation universal}: All geopolitical scenarios show 100\% bloc formation; parameter ranges need exploration
+\end{itemize}
+
+\textbf{Model assessment:} CRUCIBLE is a toy model best used for:
+\begin{itemize}
+    \item Teaching competition dynamics concepts
+    \item Testing intuitions about parameter effects
+    \item Serving as a null model for comparing more sophisticated mechanisms
+    \item Parameter exploration sandbox
+    \item Exploring geopolitical scenarios with multi-dimensional agendas
+    \item Studying bloc formation and network modularity
+    \item Understanding inequality and legitimacy effects
+\end{itemize}
+
+CRUCIBLE is \textbf{not} suitable for:
+\begin{itemize}
+    \item Predicting real-world outcomes
+    \item Testing policy interventions
+    \item Explaining specific historical events
+    \item Strategic planning or forecasting
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,77 @@
+# Taiwan Strait Crisis Scenario
+# ==============================
+# Regional escalation scenario involving US, China, Japan, and Taiwan
+#
+# This scenario models a high-tension regional crisis with potential
+# for military escalation. Key dynamics include trade disruption,
+# alliance activation, and deterrence credibility.
+
+scenario:
+  name: "Taiwan Strait Crisis"
+  description: >
+    Regional escalation scenario involving cross-strait tensions.
+    Models potential conflict dynamics including trade disruption,
+    military posturing, and alliance commitments. Japan's involvement
+    and US deterrence credibility are critical factors.
+  version: "1.0"
+  
+  # Factions involved
+  factions:
+    - united_states
+    - china
+    - japan
+    - taiwan
+  
+  # Simulation parameters
+  n_ticks: 2000  # Shorter simulation for crisis dynamics
+  
+  # Special configuration overrides
+  special_config:
+    ALPHA: 0.5            # Balanced merit/capital
+    MU: 0.10              # Lower contagion (crisis reduces ideological spread)
+    IDENTITY_STRENGTH: 0.85    # Very strong positions
+    NOISE: 0.10           # Higher uncertainty in crisis
+    CONTEST_FREQUENCY: 0.25    # Higher conflict rate
+    SYSTEM_LEGITIMACY: 0.5     # Moderate institutional support
+  
+  # Scheduled events (shocks)
+  shocks:
+    - type: "RESOURCE_SHOCK"
+      tick: 500
+      description: "Trade disruption from military exercises and sanctions"
+      magnitude: -0.30              # 30% resource reduction (severe)
+      target: "all"
+    
+    - type: "CAPITAL_TRANSFER"
+      tick: 800
+      description: "Emergency military spending increases"
+      rate: 0.20                    # 20% capital boost to military spenders
+      target: ["united_states", "china", "japan"]
+    
+    - type: "LEGITIMACY_SHOCK"
+      tick: 1200
+      description: "International diplomatic crisis at UN"
+      magnitude: -0.25              # Significant legitimacy drop
+    
+    - type: "TAX_CHANGE"
+      tick: 1500
+      description: "Economic sanctions on aggressor"
+      rate: 0.25                    # 25% sanction
+      target: "aggressor"           # Depends on prior events
+  
+  # Victory conditions
+  victory_conditions:
+    - type: "survival"
+      description: "Does Taiwan survive the crisis?"
+    - type: "capital_dominance"
+      description: "Which side maintains economic strength?"
+    - type: "territorial_control"
+      description: "Control of key positions"
+  
+  # Analysis notes
+  analysis_notes:
+    - "Short simulation reflects crisis timeline"
+    - "High CONTEST_FREQUENCY models military clashes"
+    - "Trade shock magnitude critical for outcomes"
+    - "Japan's participation affects balance significantly"
+    - "US commitment credibility is key variable"

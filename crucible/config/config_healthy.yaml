@@ -1,0 +1,44 @@
+# CRUCIBLE: Healthy Competition Configuration
+# Pure meritocratic selection with no contagion
+# Expected outcome: Healthy diversity, no entrenchment
+
+# Network
+N_POSITIONS: 25
+GRAPH_TYPE: barabasi_albert
+GRAPH_M: 2
+
+# Population
+N_FACTIONS: 60
+INIT_MODE: fair
+
+# Economics - moderate overhead
+OVERHEAD: 0.008
+DRAW: 0.05
+YIELD: 0.15
+WIN_COST: 0.03
+LOSE_COST: 0.008
+
+# Contests - PURE MERIT (ALPHA=1.0)
+BID_FORMULA: multiplicative
+ALPHA: 1.0
+
+# Contagion - DISABLED
+MU: 0.0
+LAMBDA_IMITATE: 0.3
+CONTAGION_TRIGGER: loss_only
+
+# No perceptual noise
+NOISE: 0.0
+
+# No environmental drift
+REQ_DRIFT_VAR: 0.0
+
+# Simulation
+N_TICKS: 5000
+RECORD_INTERVAL: 10
+RANDOM_SEED: 42
+EARLY_STOP: true
+
+# Output
+OUTPUT_DIR: data/runs/healthy
+VERBOSE: true

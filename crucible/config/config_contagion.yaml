@@ -1,0 +1,48 @@
+# CRUCIBLE: Contagion-Dominated Configuration
+# High imitation probability with incumbent advantage
+# Expected outcome: Monoculture around incumbent agenda
+
+# Network
+N_POSITIONS: 25
+GRAPH_TYPE: barabasi_albert
+GRAPH_M: 2
+
+# Population - Adversarial initialization
+N_FACTIONS: 60
+INIT_MODE: adversarial
+INCUMBENT_SHARE: 0.7           # Incumbents hold 70% of capital
+INCUMBENT_AGENDA: 0.85
+INCUMBENT_SIZE: 10
+
+# Economics
+OVERHEAD: 0.008
+DRAW: 0.05
+YIELD: 0.15
+WIN_COST: 0.03
+LOSE_COST: 0.008
+
+# Contests - Mixed capital and fit
+BID_FORMULA: multiplicative
+ALPHA: 0.5
+
+# Contagion - HIGH (dominant force)
+MU: 0.8
+LAMBDA_IMITATE: 0.3
+CONTAGION_TRIGGER: loss_only
+
+# No perceptual noise
+NOISE: 0.0
+
+# No environmental drift
+REQ_DRIFT_VAR: 0.0
+
+# Simulation
+N_TICKS: 5000
+RECORD_INTERVAL: 10
+RANDOM_SEED: 42
+EARLY_STOP: true
+MONOCULTURE_THRESHOLD: 0.95
+
+# Output
+OUTPUT_DIR: data/runs/contagion
+VERBOSE: true

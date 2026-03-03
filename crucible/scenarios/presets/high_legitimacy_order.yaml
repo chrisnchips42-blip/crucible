@@ -1,0 +1,63 @@
+# High Legitimacy Order Scenario
+# ===============================
+# Simulates a high-legitimacy system with strong institutions
+# and high meritocracy promoting stability.
+
+scenario:
+  name: "High Legitimacy Order"
+  description: >
+    High system legitimacy scenario with strong institutions,
+    high meritocracy (ALPHA=0.7), and low contagion. Tests
+    whether legitimate systems promote stability and reduce
+    extreme outcomes.
+  version: "1.0"
+  
+  factions:
+    # High-Legitimacy Democratic States
+    - united_states
+    - european_union
+    - japan
+    - canada
+    - australia
+    - south_korea
+    - singapore
+    - switzerland
+  
+  n_ticks: 2000
+  
+  special_config:
+    ALPHA: 0.7
+    MU: 0.02
+    NOISE: 0.01
+    N_FACTIONS: 40
+    GRAPH_TYPE: watts_strogatz
+    GRAPH_K: 6
+    GRAPH_P: 0.05
+    RECORD_INTERVAL: 20
+    EARLY_STOP: true
+    MONOCULTURE_THRESHOLD: 0.95
+    SYSTEM_LEGITIMACY: 0.8
+    REVOLT_THRESHOLD: 0.8
+  
+  shocks:
+    - type: "subsidy"
+      tick: 500
+      magnitude: 0.1
+      description: "Broad-based subsidy to support weaker factions"
+    - type: "transparency"
+      tick: 1000
+      magnitude: 0.15
+      description: "Transparency reform reducing information asymmetry"
+  
+  victory_conditions:
+    - type: "stable_pluralism"
+      min_factions: 5
+      max_gini: 0.4
+    - type: "benevolent_hegemony"
+      gini_threshold: 0.5
+  
+  analysis_notes:
+    - "Expected outcome: Stable pluralism with moderate inequality"
+    - "Key metric: System legitimacy over time"
+    - "Watch for: Drift toward monoculture despite high legitimacy"
+    - "High ALPHA rewards merit, promoting competitive dynamics"

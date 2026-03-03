@@ -1,0 +1,78 @@
+# Middle East Realignment Scenario
+# =================================
+# Shifting alliances post-Abraham Accords era
+#
+# This scenario models the complex web of relationships in the Middle East,
+# including the normalization agreements, Iran-Saudi competition, and
+# great power involvement from US, Russia, and China.
+
+scenario:
+  name: "Middle East Realignment"
+  description: >
+    Shifting alliances in the post-Abraham Accords era. Models the
+    complex relationships between Gulf states, Israel, Iran, and
+    external powers. Key dynamics include normalization agreements,
+    proxy competition, and energy politics.
+  version: "1.0"
+  
+  # Factions involved
+  factions:
+    - united_states
+    - israel
+    - saudi_arabia
+    - iran
+    - russia
+    - china
+  
+  # Simulation parameters
+  n_ticks: 3000
+  
+  # Special configuration overrides
+  special_config:
+    ALPHA: 0.55           # Slight merit preference
+    MU: 0.20              # Higher ideological spread (regional contagion)
+    IDENTITY_STRENGTH: 0.75    # Strong but not rigid identities
+    NOISE: 0.08           # Moderate uncertainty
+    N_POSITIONS: 25       # Standard network size
+  
+  # Scheduled events (shocks)
+  shocks:
+    - type: "RESOURCE_SHOCK"
+      tick: 800
+      description: "Oil price volatility affects energy exporters"
+      magnitude: -0.15              # 15% resource impact
+      target: ["saudi_arabia", "iran", "russia"]
+    
+    - type: "LEGITIMACY_SHOCK"
+      tick: 1500
+      description: "Regional diplomatic breakthrough or crisis"
+      magnitude: 0.10               # Could go either way
+    
+    - type: "TAX_CHANGE"
+      tick: 2000
+      description: "US sanctions on Iranian entities"
+      rate: 0.20
+      target: ["iran"]
+    
+    - type: "CAPITAL_TRANSFER"
+      tick: 2500
+      description: "Chinese investment in regional infrastructure"
+      rate: 0.15
+      target: ["saudi_arabia", "iran"]
+  
+  # Victory conditions
+  victory_conditions:
+    - type: "alliance_formation"
+      description: "Which alignment emerges?"
+    - type: "capital_dominance"
+      description: "Which external power gains influence?"
+    - type: "survival"
+      description: "Regime stability across actors"
+  
+  # Analysis notes
+  analysis_notes:
+    - "Saudi-Iran rapprochement vs competition"
+    - "Israel normalization with Gulf states"
+    - "US vs China/Russia influence competition"
+    - "Energy politics central to dynamics"
+    - "Proxy conflicts modeled through contest frequency"

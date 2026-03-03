@@ -1,0 +1,72 @@
+# Cold War 2.0 Scenario
+# =====================
+# US-led democratic bloc vs China-Russia axis
+# 
+# This scenario models a bipolar world with two competing blocs:
+# - Western bloc: USA, EU, NATO (democratic, market-oriented)
+# - Eastern bloc: China, Russia (authoritarian, state-directed)
+# - Swing state: India (non-aligned, strategic autonomy)
+
+scenario:
+  name: "Cold War 2.0"
+  description: >
+    US-led democratic bloc vs China-Russia axis. This scenario models
+    great power competition between two ideological and economic systems,
+    with India as a potential swing state. Key dynamics include sanctions,
+    alliance formation, and ideological competition.
+  version: "1.0"
+  
+  # Factions involved
+  factions:
+    - united_states
+    - european_union
+    - nato
+    - china
+    - russia
+    - india
+  
+  # Simulation parameters
+  n_ticks: 5000
+  
+  # Special configuration overrides
+  special_config:
+    ALPHA: 0.6          # Moderate meritocracy
+    MU: 0.15            # Some ideological spread (contagion)
+    IDENTITY_STRENGTH: 0.80  # Strong ideological positions
+    NOISE: 0.05         # Low perceptual uncertainty
+    N_POSITIONS: 30     # Larger network for more complexity
+    N_FACTIONS: 60      # Standard faction count
+  
+  # Scheduled events (shocks)
+  shocks:
+    - type: "TAX_CHANGE"
+      tick: 1000
+      description: "Western sanctions on Russia-China technology transfers"
+      target: "low_alignment_factions"  # Targets factions with low governance scores
+      rate: 0.15                        # 15% capital tax
+    
+    - type: "RESOURCE_SHOCK"
+      tick: 2500
+      description: "Global energy crisis affects all actors"
+      magnitude: -0.20                  # 20% resource reduction
+    
+    - type: "LEGITIMACY_SHOCK"
+      tick: 3500
+      description: "International institution crisis"
+      magnitude: -0.15                  # Reduced system legitimacy
+  
+  # Victory conditions (for analysis)
+  victory_conditions:
+    - type: "survival"
+      description: "Which bloc retains more members?"
+    - type: "capital_dominance"
+      description: "Which bloc accumulates more resources?"
+    - type: "agenda_convergence"
+      description: "Does one ideological model dominate?"
+  
+  # Analysis notes
+  analysis_notes:
+    - "Watch for bloc formation and alliance patterns"
+    - "India's positioning is critical as swing state"
+    - "Sanctions effectiveness depends on ALPHA parameter"
+    - "High IDENTITY_STRENGTH may prevent ideological convergence"

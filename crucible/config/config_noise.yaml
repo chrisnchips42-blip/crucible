@@ -1,0 +1,44 @@
+# CRUCIBLE: Optimal Noise Configuration
+# Moderate perceptual noise to test stochastic resonance
+# Expected outcome: Improved fit and survival compared to zero noise
+
+# Network
+N_POSITIONS: 25
+GRAPH_TYPE: barabasi_albert
+GRAPH_M: 2
+
+# Population
+N_FACTIONS: 60
+INIT_MODE: fair
+
+# Economics
+OVERHEAD: 0.008
+DRAW: 0.05
+YIELD: 0.15
+WIN_COST: 0.03
+LOSE_COST: 0.008
+
+# Contests
+BID_FORMULA: multiplicative
+ALPHA: 0.5
+
+# Contagion - low
+MU: 0.1
+LAMBDA_IMITATE: 0.3
+CONTAGION_TRIGGER: loss_only
+
+# MODERATE PERCEPTUAL NOISE
+NOISE: 0.08
+
+# No environmental drift
+REQ_DRIFT_VAR: 0.0
+
+# Simulation
+N_TICKS: 5000
+RECORD_INTERVAL: 10
+RANDOM_SEED: 42
+EARLY_STOP: true
+
+# Output
+OUTPUT_DIR: data/runs/noise
+VERBOSE: true

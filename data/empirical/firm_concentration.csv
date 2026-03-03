@@ -1,0 +1,13 @@
+# Dataset: US Firm Concentration (Normalized HHI)
+# Source: US Census Bureau, Economic Census
+# Units: Normalized Herfindahl-Hirschman Index (0-1)
+# Frequency: quinquennial (every 5 years)
+# Years: 1997-2017 (relative: 0=1997, 20=2017)
+# Description: Average industry concentration across US sectors
+# Citation: US Census Bureau, Economic Census
+tick,value,weight
+0,0.15,1.0
+5,0.17,1.0
+10,0.19,1.0
+15,0.21,1.0
+20,0.23,1.0

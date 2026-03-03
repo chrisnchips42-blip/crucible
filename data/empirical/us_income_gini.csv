@@ -1,0 +1,20 @@
+# Dataset: US Income Inequality (Gini Coefficient)
+# Source: US Census Bureau (approximate)
+# Units: Gini coefficient (0-1)
+# Frequency: annual
+# Years: 1967-2020 (relative: 0=1967, 53=2020)
+# Description: US household income inequality
+# Citation: US Census Bureau, Historical Income Inequality Tables
+tick,value,weight
+0,0.398,1.0
+5,0.395,1.0
+10,0.390,1.0
+15,0.395,1.0
+20,0.403,1.0
+25,0.410,1.0
+30,0.419,1.0
+35,0.428,1.0
+40,0.437,1.0
+45,0.446,1.0
+50,0.455,1.0
+53,0.467,1.0

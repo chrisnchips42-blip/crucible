@@ -1,0 +1,16 @@
+# Dataset: US Political Polarization (DW-NOMINATE)
+# Source: VoteView / DW-NOMINATE
+# Units: Polarization index (party median difference)
+# Frequency: biennial (per Congress)
+# Years: 1879-2020 (relative: 0=46th Congress, 70=116th Congress)
+# Description: US Congressional party polarization
+# Citation: Poole, K. T., & Rosenthal, H. (2017). DW-NOMINATE Scores
+tick,value,weight
+0,0.40,1.0
+10,0.75,1.0
+20,0.70,1.0
+30,0.45,1.0
+40,0.35,1.0
+50,0.50,1.0
+60,0.75,1.0
+70,1.15,1.0

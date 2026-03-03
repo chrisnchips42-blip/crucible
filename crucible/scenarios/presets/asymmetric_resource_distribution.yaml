@@ -1,0 +1,65 @@
+# Asymmetric Resource Distribution Scenario
+# ==========================================
+# Simulates high inequality in initial capital distribution
+# with lower meritocracy favoring capital-rich factions.
+
+scenario:
+  name: "Asymmetric Resource Distribution"
+  description: >
+    High inequality scenario with concentrated initial capital
+    and lower meritocracy (ALPHA=0.3) favoring capital-rich
+    factions. Tests whether inequality leads to monopolization
+    or revolt dynamics.
+  version: "1.0"
+  
+  factions:
+    # Major Powers (high capital)
+    - united_states
+    - china
+    - european_union
+    # Regional Powers (medium capital)
+    - russia
+    - japan
+    - india
+    # Developing Nations (lower capital)
+    - brazil
+    - south_africa
+    - nigeria
+    - bangladesh
+  
+  n_ticks: 2000
+  
+  special_config:
+    ALPHA: 0.3
+    MU: 0.05
+    NOISE: 0.0
+    N_FACTIONS: 50
+    INCUMBENT_SHARE: 0.6
+    GRAPH_TYPE: barabasi_albert
+    GRAPH_M: 3
+    RECORD_INTERVAL: 20
+    EARLY_STOP: true
+    MONOCULTURE_THRESHOLD: 0.95
+    SYSTEM_LEGITIMACY: 0.4
+  
+  shocks:
+    - type: "wealth_tax"
+      tick: 400
+      magnitude: 0.1
+      description: "Moderate wealth tax to reduce inequality"
+    - type: "market_crash"
+      tick: 1000
+      magnitude: 0.2
+      description: "Financial crisis affecting capital-rich factions"
+  
+  victory_conditions:
+    - type: "oligarchy"
+      gini_threshold: 0.7
+    - type: "egalitarian"
+      gini_threshold: 0.3
+  
+  analysis_notes:
+    - "Expected outcome: High Gini coefficient (>0.5)"
+    - "Key metric: Capital concentration over time"
+    - "Watch for: Monoculture or extinction of smaller factions"
+    - "Low ALPHA favors capital over merit, reinforcing inequality"

@@ -1,0 +1,271 @@
+# CRUCIBLE Real-World Faction Templates
+# ======================================
+# Geopolitical actor archetypes based on publicly available 2023-2024 data.
+# 
+# Parameters:
+#   - capital: Economic strength (0-100, normalized from GDP)
+#   - agenda: 3D vector [ECONOMIC, GOVERNANCE, FOREIGN_POLICY]
+#       * ECONOMIC: 0=planned/closed, 1=market/open
+#       * GOVERNANCE: 0=authoritarian, 1=democratic
+#       * FOREIGN_POLICY: 0=isolationist, 1=interventionist
+#   - identity_strength: Resistance to changing fundamental character
+#   - population_millions: Population in millions (metadata)
+#   - nuclear_weapons: Nuclear weapons status (metadata)
+#   - un_security_council: UNSC membership (metadata)
+#   - description: Brief description (metadata)
+
+factions:
+  # ============================================================================
+  # UNITED STATES
+  # ============================================================================
+  united_states:
+    display_name: "United States"
+    capital: 85
+    agenda: [0.85, 0.85, 0.90]
+    identity_strength: 0.75
+    metadata:
+      population_millions: 335
+      nuclear_weapons: true
+      un_security_council: true
+      description: >
+        World's largest economy with global military presence. 
+        Democratic governance with market-oriented economy and 
+        interventionist foreign policy.
+
+  # ============================================================================
+  # CHINA
+  # ============================================================================
+  china:
+    display_name: "China"
+    capital: 75
+    agenda: [0.55, 0.10, 0.60]
+    identity_strength: 0.85
+    metadata:
+      population_millions: 1425
+      nuclear_weapons: true
+      un_security_council: true
+      description: >
+        Second-largest economy with state capitalist model. 
+        Authoritarian governance with increasing global engagement 
+        and regional assertiveness.
+
+  # ============================================================================
+  # RUSSIA
+  # ============================================================================
+  russia:
+    display_name: "Russia"
+    capital: 35
+    agenda: [0.30, 0.10, 0.65]
+    identity_strength: 0.85
+    metadata:
+      population_millions: 144
+      nuclear_weapons: true
+      un_security_council: true
+      description: >
+        Major energy exporter with significant nuclear arsenal. 
+        Authoritarian governance with revisionist foreign policy 
+        and state-directed economy.
+
+  # ============================================================================
+  # EUROPEAN UNION (collective)
+  # ============================================================================
+  european_union:
+    display_name: "European Union"
+    capital: 70
+    agenda: [0.80, 0.90, 0.70]
+    identity_strength: 0.60
+    metadata:
+      population_millions: 448
+      nuclear_weapons: false
+      un_security_council: false
+      description: >
+        Economic and political union of 27 European states. 
+        Democratic governance with regulated market economy and 
+        multilateral foreign policy approach.
+
+  # ============================================================================
+  # INDIA
+  # ============================================================================
+  india:
+    display_name: "India"
+    capital: 45
+    agenda: [0.55, 0.60, 0.40]
+    identity_strength: 0.70
+    metadata:
+      population_millions: 1428
+      nuclear_weapons: true
+      un_security_council: false
+      description: >
+        Fast-growing major economy with democratic governance. 
+        Mixed economy with strategic autonomy in foreign policy 
+        and regional power status.
+
+  # ============================================================================
+  # BRAZIL
+  # ============================================================================
+  brazil:
+    display_name: "Brazil"
+    capital: 30
+    agenda: [0.60, 0.65, 0.30]
+    identity_strength: 0.65
+    metadata:
+      population_millions: 216
+      nuclear_weapons: false
+      un_security_council: false
+      description: >
+        Largest Latin American economy with democratic governance. 
+        Market economy with occasional state intervention and 
+        generally non-interventionist foreign policy.
+
+  # ============================================================================
+  # SAUDI ARABIA
+  # ============================================================================
+  saudi_arabia:
+    display_name: "Saudi Arabia"
+    capital: 40
+    agenda: [0.50, 0.15, 0.45]
+    identity_strength: 0.75
+    metadata:
+      population_millions: 37
+      nuclear_weapons: false
+      un_security_council: false
+      description: >
+        Major oil exporter with significant financial reserves. 
+        Monarchic governance with economic diversification efforts 
+        and active regional diplomacy.
+
+  # ============================================================================
+  # IRAN
+  # ============================================================================
+  iran:
+    display_name: "Iran"
+    capital: 20
+    agenda: [0.25, 0.05, 0.50]
+    identity_strength: 0.90
+    metadata:
+      population_millions: 89
+      nuclear_weapons: false
+      un_security_council: false
+      description: >
+        Regional power with significant energy reserves. 
+        Theocratic governance with state-controlled economy and 
+        active regional proxy network.
+
+  # ============================================================================
+  # NORTH KOREA
+  # ============================================================================
+  north_korea:
+    display_name: "North Korea"
+    capital: 5
+    agenda: [0.05, 0.01, 0.20]
+    identity_strength: 0.99
+    metadata:
+      population_millions: 26
+      nuclear_weapons: true
+      un_security_council: false
+      description: >
+        Isolated state with nuclear weapons program. 
+        Totalitarian governance with command economy and 
+        minimal international engagement.
+
+  # ============================================================================
+  # UKRAINE
+  # ============================================================================
+  ukraine:
+    display_name: "Ukraine"
+    capital: 15
+    agenda: [0.60, 0.70, 0.50]
+    identity_strength: 0.75
+    metadata:
+      population_millions: 38
+      nuclear_weapons: false
+      un_security_council: false
+      description: >
+        Eastern European state in active conflict. 
+        Democratic governance with market reforms and 
+        strong Western alignment aspirations.
+
+  # ============================================================================
+  # ISRAEL
+  # ============================================================================
+  israel:
+    display_name: "Israel"
+    capital: 35
+    agenda: [0.75, 0.70, 0.75]
+    identity_strength: 0.75
+    metadata:
+      population_millions: 10
+      nuclear_weapons: true
+      un_security_council: false
+      description: >
+        Advanced technology economy with significant military capabilities. 
+        Democratic governance with market economy and 
+        active regional security posture.
+
+  # ============================================================================
+  # NATO (collective defense alliance)
+  # ============================================================================
+  nato:
+    display_name: "NATO"
+    capital: 90
+    agenda: [0.82, 0.88, 0.85]
+    identity_strength: 0.65
+    metadata:
+      population_millions: 950
+      nuclear_weapons: true
+      un_security_council: false
+      description: >
+        North Atlantic Treaty Organization - collective defense alliance. 
+        Democratic member states with integrated military command 
+        and mutual defense commitments.
+
+  # ============================================================================
+  # JAPAN (added for Taiwan Strait scenario)
+  # ============================================================================
+  japan:
+    display_name: "Japan"
+    capital: 55
+    agenda: [0.80, 0.85, 0.55]
+    identity_strength: 0.70
+    metadata:
+      population_millions: 123
+      nuclear_weapons: false
+      un_security_council: false
+      description: >
+        Third-largest economy with advanced technology sector. 
+        Democratic governance with pacifist constitution and 
+        US alliance partnership.
+
+  # ============================================================================
+  # TAIWAN (added for Taiwan Strait scenario)
+  # ============================================================================
+  taiwan:
+    display_name: "Taiwan"
+    capital: 40
+    agenda: [0.80, 0.85, 0.50]
+    identity_strength: 0.80
+    metadata:
+      population_millions: 24
+      nuclear_weapons: false
+      un_security_council: false
+      description: >
+        Advanced semiconductor economy with democratic governance. 
+        Market economy with significant tech sector and 
+        complex cross-strait relations.
+
+# =============================================================================
+# TEMPLATE VERSION INFO
+# =============================================================================
+metadata:
+  version: "1.0"
+  created: "2026-03-02"
+  data_sources:
+    - "World Bank GDP data (2023)"
+    - "Freedom House Democracy Scores (2024)"
+    - "Heritage Foundation Economic Freedom Index (2024)"
+    - "SIPRI Military Expenditure Database (2024)"
+  notes: >
+    Agenda vectors represent approximate geopolitical positioning.
+    Values are illustrative for simulation purposes and should not be 
+    interpreted as precise measurements. Capital values normalized 
+    to 0-100 scale based on relative GDP.
