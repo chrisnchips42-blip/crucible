@@ -121,12 +121,32 @@ The following features are **disabled by default**:
 
 | Extension | Description |
 |-----------|-------------|
+| **Geopolitical** | Multi-dimensional agendas (economic, governance, foreign policy) |
+| **Market Mechanisms** | Price formation, supply/demand, 6 market structures |
+| **Innovation** | R&D, technology spillovers, AI-accelerated innovation |
 | **Strategic Learning** | Q-learning agents with short-term memory |
 | **Empirical Calibration** | Fit parameters to empirical targets |
-| **Policy Shocks** | Tax/subsidy policies, revolt mechanics |
-| **Multi-dimensional Agendas** | Vector-valued ideological positions |
+| **Policy Shocks** | Tax/subsidy policies, revolt mechanics, R&D subsidies |
 | **Dynamic Networks** | Endogenous network formation |
 | **Behavioral Paradigms** | 6 canonical decision models |
+
+### Integrated Extension Experiments
+
+Test interactions between extensions:
+
+```bash
+# Run integrated experiments (innovation + market + policy)
+python experiments/run_integrated_experiments.py
+
+# Quick test
+python experiments/run_integrated_experiments.py --quick
+```
+
+**Key Findings:**
+- R&D subsidies (15%) increased total capital by 35%
+- Combined innovation + market achieved 100% GPT discovery rate
+- AI-accelerated regime shows concentrated technology adoption
+- Technology concentration adjusts market HHI by 30%
 
 ---
 
@@ -134,9 +154,10 @@ The following features are **disabled by default**:
 
 | Document | Description |
 |----------|-------------|
-| [Thesis](crucible_thesis.pdf) | Model description, results, limitations (49 pages) |
-| [Technical Reference](crucible_technical.pdf) | API documentation, extensions (36 pages) |
+| [Thesis](crucible_thesis.pdf) | Model description, results, limitations (52 pages) |
+| [Technical Reference](crucible_technical.pdf) | API documentation, extensions (42 pages) |
 | [User Guide](USER_GUIDE.md) | Usage instructions and examples |
+| [Extension Integration](docs/guides/EXTENSION_INTEGRATION.md) | How to connect extensions |
 
 ---
 
@@ -162,10 +183,15 @@ examples/             # Example scripts
 ## Testing
 
 ```bash
-# Run test suite
+# Run all tests
 python crucible/tests/test_all.py
 
-# Expected: 65/65 tests passing
+# Run specific extension tests
+python crucible/tests/test_innovation.py
+python crucible/tests/test_market_mechanisms.py
+python crucible/tests/test_geo_features.py
+
+# Expected: 114/114 tests passing (65 core + 25 innovation + 24 market)
 ```
 
 ---

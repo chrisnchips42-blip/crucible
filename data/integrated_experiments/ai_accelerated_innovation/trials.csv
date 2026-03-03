@@ -1,0 +1,6 @@
+seed,trial,experiment,final_tick,final_n_factions,final_total_capital,final_gini,final_avg_technology,final_innovation_rate,final_market_hhi,gpt_discovered,singularity_approaching
+42,0,ai_accelerated_innovation,0,40,20.0,0.0,0.10295087769130315,0.020499999999999997,0.007739396622454432,False,False
+43,1,ai_accelerated_innovation,0,40,20.0,0.0,0.10608595172268546,0.022000000000000002,0.007599140253821596,False,False
+44,2,ai_accelerated_innovation,0,40,20.0,0.0,0.1079948253634225,0.019999999999999997,0.007810093218903262,False,False
+45,3,ai_accelerated_innovation,0,40,20.0,0.0,0.1046704478621118,0.018500000000000003,0.007867991580326084,False,False
+46,4,ai_accelerated_innovation,0,40,20.0,0.0,0.11313882835606628,0.021499999999999995,0.0078086197211214795,False,False

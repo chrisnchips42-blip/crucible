@@ -1561,6 +1561,395 @@ streamlit run crucible_geo_app.py
     \item Timeline chart colored by governance dimension
 \end{itemize}
 
+\section{Market Mechanisms Extension}
+
+The market mechanisms extension provides price formation, supply/demand dynamics, and multiple market structures.
+
+\subsection{Architecture}
+
+\begin{lstlisting}[style=pystyle]
+crucible/extensions/market_mechanisms.py
+├── MarketConfig          # Configuration dataclass
+├── MarketState           # Runtime state tracking
+├── MarketMechanism       # Abstract base class
+│   ├── PerfectCompetition
+│   ├── OligopolyMarket
+│   ├── MonopolyMarket
+│   ├── AuctionMarket
+│   ├── NetworkMarket
+│   └── RegulatedMarket
+├── MarketRegistry        # Plugin registry
+└── MarketSystem          # Main orchestrator
+\end{lstlisting}
+
+\subsection{MarketConfig Parameters}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llcl}
+\toprule
+\textbf{Parameter} & \textbf{Type} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\code{market\_type} & MarketType & PERFECT\_COMPETITION & Market structure \\
+\code{enabled} & bool & False & Enable market mechanisms \\
+\code{price\_elasticity} & float & 0.5 & Demand sensitivity to price \\
+\code{supply\_elasticity} & float & 0.3 & Supply sensitivity to price \\
+\code{tax\_rate} & float & 0.0 & Transaction tax rate \\
+\code{subsidy\_rate} & float & 0.0 & Transaction subsidy rate \\
+\code{transaction\_costs} & float & 0.01 & Fixed transaction cost \\
+\code{price\_adjustment\_speed} & float & 0.1 & Price adjustment rate \\
+\code{min\_price} & float & 0.0 & Price floor \\
+\code{max\_price} & float & 10.0 & Price ceiling \\
+\code{auction\_type} & AuctionType & SECOND\_PRICE & Auction mechanism \\
+\code{network\_effect\_strength} & float & 0.2 & Network externality strength \\
+\code{concentration\_threshold} & float & 0.25 & HHI oligopoly threshold \\
+\bottomrule
+\end{tabular}
+\caption{MarketConfig parameters}
+\end{table}
+
+\subsection{MarketState Tracking}
+
+\begin{lstlisting}[style=pystyle]
+@dataclass
+class MarketState:
+    prices: Dict[int, float]           # Current prices
+    quantities: Dict[int, float]       # Quantities traded
+    demand: Dict[int, float]           # Current demand
+    supply: Dict[int, float]           # Current supply
+    excess_demand: Dict[int, float]    # Demand - Supply
+    price_history: List[Dict]          # Historical prices
+    volume_history: List[float]        # Historical volumes
+    hhi: float                         # Market concentration
+    welfare: float                     # Total surplus
+    tax_revenue: float                 # Government revenue
+    subsidy_cost: float                # Government cost
+\end{lstlisting}
+
+\subsection{Market Types}
+
+\textbf{PerfectCompetition:} Price equals marginal cost with small adjustments for excess demand.
+
+\begin{lstlisting}[style=pystyle]
+# Cournot oligopoly pricing
+P = (a + n * MC) / (n + 1)
+
+# where:
+# a = demand intercept (default: 10)
+# n = number of firms
+# MC = marginal cost
+\end{lstlisting}
+
+\textbf{MonopolyMarket:} Lerner markup rule pricing.
+
+\begin{lstlisting}[style=pystyle]
+# Monopoly pricing
+P = MC * (1 + 1/|elasticity|)
+\end{lstlisting}
+
+\textbf{AuctionMarket:} Multiple auction types supported.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Auction Type} & \textbf{Clearing Price} \\
+\midrule
+First-price sealed & Highest bid \\
+Second-price sealed (Vickrey) & Second-highest bid \\
+English (ascending) & Highest bid \\
+Dutch (descending) & Reserve price \\
+Double (two-sided) & Median bid \\
+\bottomrule
+\end{tabular}
+\caption{Auction clearing mechanisms}
+\end{table}
+
+\textbf{NetworkMarket:} Metcalfe's law value scaling.
+
+\begin{lstlisting}[style=pystyle]
+# Network value
+Value = base_value * n^(1 + network_strength)
+\end{lstlisting}
+
+\textbf{RegulatedMarket:} Price controls and licensing.
+
+\begin{lstlisting}[style=pystyle]
+# Price with controls
+P = min(max(P_market, price_floor), price_ceiling)
+\end{lstlisting}
+
+\subsection{Market Concentration (HHI)}
+
+\begin{lstlisting}[style=pystyle]
+def calculate_hhi(self, market_shares: List[float]) -> float:
+    """Calculate Herfindahl-Hirschman Index."""
+    return sum(s**2 for s in market_shares)
+
+# Classification:
+# HHI < 0.15: Competitive
+# HHI 0.15-0.25: Moderately concentrated
+# HHI > 0.25: Highly concentrated
+\end{lstlisting}
+
+\subsection{Usage Examples}
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions.market_mechanisms import (
+    MarketConfig,
+    MarketSystem,
+    MarketType,
+    create_market_system,
+)
+
+# Create oligopoly market
+market = create_market_system(
+    market_type='oligopoly',
+    enabled=True,
+    tax_rate=0.1,
+    custom_params={
+        'competition_type': 'cournot',
+        'n_firms': 3,
+        'marginal_cost': 1.0,
+    }
+)
+
+# Run simulation
+for tick in range(n_ticks):
+    summary = market.step(tick, factions, positions)
+    
+    # Access market metrics
+    print(f"HHI: {summary['hhi']:.3f}")
+    print(f"Average price: {summary['avg_price']:.2f}")
+    print(f"Welfare: {summary['welfare']:.2f}")
+    
+    # Allocate positions via market
+    allocation = market.allocate_positions(
+        factions, positions, bids
+    )
+\end{lstlisting}
+
+\subsection{Custom Market Types}
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions.market_mechanisms import (
+    MarketMechanism,
+    MarketRegistry,
+    MarketType,
+)
+
+class CustomMarket(MarketMechanism):
+    def calculate_price(self, demand, supply, current_price, **kwargs):
+        # Custom pricing logic
+        return new_price
+    
+    def allocate_positions(self, factions, positions, bids, **kwargs):
+        # Custom allocation logic
+        return allocation
+
+# Register and use
+MarketRegistry.register(MarketType.CUSTOM, CustomMarket)
+config = MarketConfig(market_type=MarketType.CUSTOM)
+market = MarketSystem(config)
+\end{lstlisting}
+
+\subsection{Testing}
+
+\begin{lstlisting}[style=bashstyle]
+# Run market mechanism tests
+python crucible/tests/test_market_mechanisms.py
+
+# Expected: 24/24 tests passing
+\end{lstlisting}
+
+\section{Technical Acceleration \& Innovation Extension}
+
+The innovation extension models technological change, R\&D competition, and productivity dynamics.
+
+\subsection{Architecture}
+
+\begin{lstlisting}[style=pystyle]
+crucible/extensions/innovation.py
+├── InnovationConfig        # Configuration dataclass
+├── InnovationState         # Global state tracking
+├── FactionInnovationState  # Per-faction state
+├── Technology              # Technology dataclass
+├── InnovationMechanism     # Abstract base class
+│   ├── IncrementalInnovation
+│   ├── RadicalInnovation
+│   └── AIAcceleratedInnovation
+├── InnovationRegistry      # Mechanism registry
+└── InnovationSystem        # Main orchestrator
+\end{lstlisting}
+
+\subsection{InnovationConfig Parameters}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llcl}
+\toprule
+\textbf{Parameter} & \textbf{Type} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\code{enabled} & bool & False & Enable innovation \\
+\code{innovation\_rate} & float & 0.01 & Base innovation rate \\
+\code{capital\_productivity} & float & 0.1 & R\&D conversion efficiency \\
+\code{spillover\_strength} & float & 0.2 & Knowledge diffusion \\
+\code{obsolescence\_rate} & float & 0.02 & Technology decay \\
+\code{productivity\_gain} & float & 0.05 & Yield boost per tech level \\
+\code{innovation\_variance} & float & 0.5 & Innovation randomness \\
+\code{leader\_advantage} & float & 0.1 & Incumbent advantage \\
+\code{catch\_up\_potential} & float & 0.15 & Late-mover advantage \\
+\code{ai\_productivity\_boost} & float & 0.15 & AI productivity effect \\
+\code{ai\_adoption\_rate} & float & 0.01 & AI adoption speed \\
+\code{network\_effect\_strength} & float & 0.3 & Network effects \\
+\code{patent\_strength} & float & 0.0 & IP protection (0-1) \\
+\code{innovation\_regime} & InnovationRegime & INCREMENTAL & Regime type \\
+\code{gpt\_trigger} & float & 0.5 & GPT emergence threshold \\
+\code{singularity\_threshold} & float & 0.8 & Acceleration threshold \\
+\bottomrule
+\end{tabular}
+\caption{InnovationConfig parameters}
+\end{table}
+
+\subsection{Innovation Regimes}
+
+\textbf{IncrementalInnovation:} Many small improvements with cumulative progress.
+
+\begin{lstlisting}[style=pystyle]
+# Innovation probability
+P = r_base + alpha*R&D + beta*(1 - T) + gamma*leader_bonus
+
+# where T = technology stock (diminishing returns)
+\end{lstlisting}
+
+\textbf{RadicalInnovation:} Occasional breakthroughs with large effects.
+
+\begin{lstlisting}[style=pystyle]
+# Breakthrough chance increases with:
+# - Innovation streak
+# - R&D investment
+# - Singularity approach
+P_breakthrough = 0.95  # High bar for breakthroughs
+\end{lstlisting}
+
+\textbf{AIAcceleratedInnovation:} AI-driven rapid innovation.
+
+\begin{lstlisting}[style=pystyle]
+# AI multiplier effect
+P_AI = P_base * (1 + AI_level * k_AI * 10) * (1 + network_avg * k_network)
+
+# AI amplifies spillovers
+spillover_AI = spillover_base * (1 + AI_level * 2)
+\end{lstlisting}
+
+\subsection{Technology Dataclass}
+
+\begin{lstlisting}[style=pystyle]
+@dataclass
+class Technology:
+    tech_id: str                    # Unique identifier
+    name: str                       # Technology name
+    tech_type: TechnologyType       # Type (PROCESS, PRODUCT, etc.)
+    productivity_effect: float      # Productivity multiplier
+    adoption_cost: float            # Cost to adopt
+    spillover_rate: float           # Knowledge spillover
+    obsolescence_rate: float        # Decay rate
+    network_effect: float           # Network externality strength
+    is_gpt: bool                    # General purpose technology
+    
+    def effective_productivity(self, n_adopters: int) -> float:
+        # Includes network effects
+        return self.productivity_effect * (1 + self.network_effect * log(n_adopters))
+\end{lstlisting}
+
+\subsection{FactionInnovationState}
+
+\begin{lstlisting}[style=pystyle]
+@dataclass
+class FactionInnovationState:
+    technology_stock: float         # Accumulated tech level [0,1]
+    rnd_investment: float           # R&D spending
+    adopted_technologies: Set[str]  # Adopted tech IDs
+    knowledge_base: float           # Internal knowledge
+    absorptive_capacity: float      # Spillover absorption
+    ai_adoption_level: float        # AI adoption [0,1]
+    innovation_streak: int          # Consecutive innovations
+    
+    def get_productivity_multiplier(self, technologies) -> float:
+        # Calculate total productivity from adopted technologies
+        multiplier = 1.0
+        for tech_id in self.adopted_technologies:
+            multiplier *= technologies[tech_id].effective_productivity(...)
+        return multiplier
+\end{lstlisting}
+
+\subsection{Usage Examples}
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions.innovation import (
+    InnovationConfig,
+    InnovationSystem,
+    InnovationRegime,
+    create_innovation_system,
+)
+
+# Create AI-accelerated innovation system
+innovation = create_innovation_system(
+    regime='ai_accelerated',
+    enabled=True,
+    spillover_strength=0.3,
+    ai_productivity_boost=0.15,
+)
+
+# Initialize factions
+for faction in factions:
+    innovation.initialize_faction(faction.id)
+
+# Run simulation
+for tick in range(n_ticks):
+    summary = innovation.step(tick, factions, positions)
+    
+    # Get productivity multiplier for each faction
+    for faction in factions:
+        multiplier = innovation.get_productivity_multiplier(faction.id)
+        faction_yield[faction.id] *= multiplier
+    
+    # Monitor GPT discovery
+    if summary['gpt_discovered']:
+        print(f"GPT discovered at tick {summary['gpt_tick']}!")
+    
+    # Check singularity approach
+    if summary['singularity_approaching']:
+        print("Warning: Singularity approaching!")
+\end{lstlisting}
+
+\subsection{Integration with Yield Mechanics}
+
+Innovation affects faction productivity:
+
+\begin{lstlisting}[style=pystyle]
+# In model.py step() method
+if innovation_system and innovation_system.config.enabled:
+    innovation_system.step(tick, factions, positions)
+    
+    for faction in factions:
+        # Get technology multiplier
+        multiplier = innovation_system.get_productivity_multiplier(faction.id)
+        
+        # Apply to resource yield
+        base_yield = calculate_yield(faction, position)
+        faction.capital += base_yield * multiplier
+\end{lstlisting}
+
+\subsection{Testing}
+
+\begin{lstlisting}[style=bashstyle]
+# Run innovation tests
+python crucible/tests/test_innovation.py
+
+# Expected: 25/25 tests passing
+\end{lstlisting}
+
 \section{Geopolitical Experimental Validation}
 
 This section documents the geopolitical extension validation experiments conducted on 2026-03-02.

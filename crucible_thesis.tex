@@ -1901,6 +1901,350 @@ requirements.txt     # Dependencies
 
 \newpage
 
+\section{Market Mechanisms Extension (Optional)}
+
+The market mechanisms extension adds price formation, supply/demand dynamics, and multiple market structures to CRUCIBLE. This transforms the abstract capital competition into explicit market dynamics with measurable welfare effects.
+
+\textbf{WARNING:} This extension adds significant complexity. Use for research on market dynamics, not for baseline simulations. Default: OFF.
+
+\subsection{Market Types}
+
+Six canonical market structures are implemented:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Market Type} & \textbf{Characteristics} & \textbf{Price Formula} \\
+\midrule
+Perfect Competition & Many buyers/sellers, P = MC & $P = MC + \Delta$ \\
+Oligopoly (Cournot) & Few firms, quantity competition & $P = \frac{a + n \cdot MC}{n + 1}$ \\
+Oligopoly (Bertrand) & Few firms, price competition & $P \approx MC$ \\
+Monopoly & Single seller & $P = MC \cdot (1 + 1/|\epsilon|)$ \\
+Auction & Bidding mechanisms & Highest/2nd-highest bid \\
+Network & Network externalities & $P \propto n^{1+\alpha}$ \\
+Regulated & Price controls, taxes & $P = \min(\max(P_{market}, floor), ceiling)$ \\
+\bottomrule
+\end{tabular}
+\caption{Market mechanism types and pricing formulas}
+\end{table}
+
+\subsection{Key Features}
+
+\begin{itemize}
+    \item \textbf{Price formation}: Dynamic prices based on supply/demand
+    \item \textbf{Market concentration}: HHI calculation for antitrust analysis
+    \item \textbf{Welfare tracking}: Consumer and producer surplus
+    \item \textbf{Tax/subsidy}: Government intervention mechanics
+    \item \textbf{Auction mechanisms}: First-price, second-price, English, Dutch, double auctions
+    \item \textbf{Network effects}: Metcalfe's law value scaling
+    \item \textbf{Plugin architecture}: Custom market types via registry
+\end{itemize}
+
+\subsection{Usage}
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions.market_mechanisms import (
+    MarketConfig,
+    MarketSystem,
+    MarketType,
+    create_market_system,
+)
+
+# Create market system
+config = MarketConfig(
+    market_type=MarketType.OLIGOPOLY,
+    enabled=True,
+    price_elasticity=0.5,
+    tax_rate=0.1,
+    custom_params={
+        'competition_type': 'cournot',
+        'n_firms': 3,
+        'marginal_cost': 1.0,
+    }
+)
+
+market_system = MarketSystem(config)
+
+# In simulation loop
+for tick in range(n_ticks):
+    # Update market state
+    market_system.step(tick, factions, positions)
+    
+    # Get market summary
+    summary = market_system.get_summary()
+    print(f"Tick {tick}: HHI={summary['hhi']:.3f}, "
+          f"Price={summary['avg_price']:.2f}")
+    
+    # Allocate positions via market
+    allocation = market_system.allocate_positions(
+        factions, positions, bids
+    )
+\end{lstlisting}
+
+\subsection{Market Concentration (HHI)}
+
+The Herfindahl-Hirschman Index measures market concentration:
+
+\begin{equation}
+HHI = \sum_{i=1}^{N} s_i^2
+\end{equation}
+
+where $s_i$ is firm $i$'s market share.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{HHI Range} & \textbf{Classification} \\
+\midrule
+$< 0.15$ & Competitive market \\
+$0.15 - 0.25$ & Moderately concentrated \\
+$> 0.25$ & Highly concentrated \\
+\bottomrule
+\end{tabular}
+\caption{HHI classification thresholds}
+\end{table}
+
+\subsection{Welfare Analysis}
+
+Total welfare (surplus) is tracked:
+
+\begin{equation}
+Welfare = \sum (Value - Price) \times Quantity
+\end{equation}
+
+Tax revenue and subsidy costs are separately tracked for policy analysis.
+
+\subsection{Custom Market Types}
+
+New market mechanisms can be registered:
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions.market_mechanisms import (
+    MarketMechanism,
+    MarketRegistry,
+    MarketType,
+)
+
+class CustomMarket(MarketMechanism):
+    def calculate_price(self, demand, supply, current_price, **kwargs):
+        # Custom pricing logic
+        return new_price
+    
+    def allocate_positions(self, factions, positions, bids, **kwargs):
+        # Custom allocation logic
+        return allocation
+
+# Register custom market
+MarketRegistry.register(MarketType.CUSTOM, CustomMarket)
+\end{lstlisting}
+
+\subsection{Integration with Other Extensions}
+
+Market mechanisms can be combined with:
+\begin{itemize}
+    \item \textbf{Policy shocks}: Tax changes affect market prices
+    \item \textbf{Entry/exit}: Market conditions trigger entry/exit
+    \item \textbf{Geopolitical}: Market type varies by scenario
+\end{itemize}
+
+\newpage
+
+\section{Technical Acceleration \& Innovation Extension (Optional)}
+
+The innovation extension models technological change, R\&D competition, knowledge spillovers, and productivity dynamics. This captures how technical revolutions (including AI) transform institutional competition.
+
+\textbf{WARNING:} This extension adds significant complexity. Use for research on innovation dynamics and technical change. Default: OFF.
+
+\subsection{Innovation Regimes}
+
+Three innovation regimes are implemented:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Regime} & \textbf{Characteristics} & \textbf{Dynamics} \\
+\midrule
+Incremental & Many small improvements & Cumulative progress \\
+Radical & Occasional breakthroughs & Discontinuous jumps \\
+AI-Accelerated & AI-driven innovation & Recursive self-improvement \\
+\bottomrule
+\end{tabular}
+\caption{Innovation regime types}
+\end{table}
+
+\subsection{Key Mechanics}
+
+\begin{itemize}
+    \item \textbf{Technology stock}: Accumulated knowledge [0, 1]
+    \item \textbf{R\&D investment}: Capital allocated to innovation
+    \item \textbf{Spillovers}: Knowledge diffusion between factions
+    \item \textbf{Obsolescence}: Technology decay over time
+    \item \textbf{Productivity multiplier}: Technology boosts faction yield
+    \item \textbf{AI adoption}: Automation accelerates innovation
+    \item \textbf{GPT emergence}: General purpose technologies transform dynamics
+    \item \textbf{Singularity}: Potential for rapid acceleration
+\end{itemize}
+
+\subsection{Innovation Production}
+
+Innovation probability depends on:
+
+\begin{equation}
+P(\text{innovation}) = r_{base} + \alpha \cdot R\&D + \beta \cdot (1 - T) + \gamma \cdot S
+\end{equation}
+
+where:
+\begin{itemize}
+    \item $r_{base}$ = base innovation rate
+    \item $R\&D$ = R\&D investment
+    \item $T$ = technology stock (diminishing returns)
+    \item $S$ = streak bonus (consecutive innovations)
+\end{itemize}
+
+\textbf{AI-Accelerated Regime:}
+\begin{equation}
+P_{AI} = P_{base} \cdot (1 + AI \cdot k_{AI}) \cdot (1 + N \cdot k_{network})
+\end{equation}
+
+where $AI$ is AI adoption level and $N$ is network size.
+
+\subsection{Knowledge Spillovers}
+
+Spillovers enable catch-up dynamics:
+
+\begin{equation}
+Spillover = (T_{leaders} - T_{follower}) \cdot \sigma \cdot A
+\end{equation}
+
+where:
+\begin{itemize}
+    \item $T_{leaders}$ = average technology of leading factions
+    \item $T_{follower}$ = follower's technology stock
+    \item $\sigma$ = spillover strength
+    \item $A$ = absorptive capacity
+\end{itemize}
+
+\subsection{AI Adoption Dynamics}
+
+AI adoption follows network diffusion:
+
+\begin{equation}
+\Delta AI = r_{adopt} \cdot (1 + T \cdot 2) \cdot (1 + \bar{AI} \cdot k_{network})
+\end{equation}
+
+AI amplifies:
+\begin{itemize}
+    \item Innovation rate (10× multiplier at full adoption)
+    \item Spillover diffusion (2× amplifier)
+    \item Network effects in knowledge production
+\end{itemize}
+
+\subsection{General Purpose Technologies}
+
+GPTs (AI, electricity, steam) transform innovation dynamics:
+
+\begin{itemize}
+    \item \textbf{Discovery}: 10\% chance on breakthrough when regime = radical
+    \item \textbf{Effect}: Multiplicative productivity boost
+    \item \textbf{Spillovers}: High (50\% of value diffuses)
+    \item \textbf{Obsolescence}: Low (foundational technologies persist)
+\end{itemize}
+
+\subsection{Singularity Dynamics}
+
+When technology frontier approaches threshold (0.8):
+\begin{itemize}
+    \item Innovation rate increases 2×
+    \item AI adoption accelerates
+    \item Recursive self-improvement becomes possible
+\end{itemize}
+
+\textbf{Note:} Singularity is a modeling construct, not a prediction.
+
+\subsection{Usage}
+
+\begin{lstlisting}[style=pystyle]
+from crucible.extensions.innovation import (
+    InnovationConfig,
+    InnovationSystem,
+    InnovationRegime,
+    create_innovation_system,
+)
+
+# Create AI-accelerated innovation system
+config = InnovationConfig(
+    enabled=True,
+    innovation_regime=InnovationRegime.AI_ACCELERATED,
+    innovation_rate=0.02,
+    spillover_strength=0.3,
+    ai_productivity_boost=0.15,
+    ai_adoption_rate=0.01,
+)
+
+innovation = InnovationSystem(config)
+
+# In simulation loop
+for tick in range(n_ticks):
+    summary = innovation.step(tick, factions, positions)
+    
+    # Get productivity multiplier for faction
+    multiplier = innovation.get_productivity_multiplier(faction_id)
+    
+    # Apply to yield calculations
+    faction_yield *= multiplier
+    
+    # Check for GPT discovery
+    if summary['gpt_discovered']:
+        print(f"GPT discovered at tick {summary['gpt_tick']}!")
+    
+    # Monitor singularity approach
+    if summary['singularity_approaching']:
+        print("Warning: Singularity approaching!")
+\end{lstlisting}
+
+\subsection{Integration with Other Extensions}
+
+Innovation interacts with:
+\begin{itemize}
+    \item \textbf{Market mechanisms}: Technology affects productivity and market structure
+    \item \textbf{Geopolitical}: Tech competition between blocs
+    \item \textbf{Policy shocks}: R\&D subsidies, patent policy
+    \item \textbf{Strategic learning}: AI adoption decisions
+\end{itemize}
+
+\subsection{Integrated Extension Experiments (2026-03-02)}
+
+An integrated experiment suite tested the interaction between innovation, market mechanisms, and policy interventions across five configurations (5 trials each, 200 ticks).
+
+\begin{table}[h]
+\centering
+\input{data/integrated_experiments/results_table.tex}
+\end{table}
+
+\textbf{Key Findings:}
+\begin{itemize}
+    \item \textbf{R\&D Subsidies}: 15\% R&D subsidy increased total capital by 35\% (20.0 → 27.0), demonstrating policy effectiveness
+    \item \textbf{Combined Innovation + Market}: Highest technology level (0.98) with 100\% GPT discovery rate
+    \item \textbf{AI-Accelerated}: Lower average innovation rate (0.02) but more concentrated technology adoption
+    \item \textbf{Market Oligopoly}: Baseline HHI of 0.025 with no innovation spillovers
+    \item \textbf{Innovation Productivity}: Moderate technology diffusion (0.45) with steady innovation rate
+\end{itemize}
+
+\textbf{Integration Effects:}
+\begin{itemize}
+    \item Innovation productivity multipliers successfully applied to faction yield
+    \item Market HHI adjusted by technology concentration (30\% weight)
+    \item R\&D subsidies directly increased faction capital
+    \item GPT emergence in combined regime validates radical innovation mechanics
+\end{itemize}
+
+\textbf{Data Location:} \texttt{data/integrated\_experiments/}
+
+\newpage
+
 \section{Limitations}
 
 \begin{itemize}

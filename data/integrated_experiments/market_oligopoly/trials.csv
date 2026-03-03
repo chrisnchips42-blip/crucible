@@ -1,0 +1,6 @@
+seed,trial,experiment,final_tick,final_n_factions,final_total_capital,final_gini,final_avg_technology,final_innovation_rate,final_market_hhi,gpt_discovered,singularity_approaching
+42,0,market_oligopoly,0,40,20.0,0.0,0,0,0.025000000000000005,False,False
+43,1,market_oligopoly,0,40,20.0,0.0,0,0,0.025000000000000005,False,False
+44,2,market_oligopoly,0,40,20.0,0.0,0,0,0.025000000000000005,False,False
+45,3,market_oligopoly,0,40,20.0,0.0,0,0,0.025000000000000005,False,False
+46,4,market_oligopoly,0,40,20.0,0.0,0,0,0.025000000000000005,False,False
